@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://akh-bodylab.de/sitemap.xml
