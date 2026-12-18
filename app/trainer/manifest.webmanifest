@@ -1,4 +1,5 @@
 {
+ "id": "/app/trainer/",
  "name": "AKH Trainer",
  "short_name": "AKH Trainer",
  "start_url": "./",
