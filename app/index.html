@@ -1365,8 +1365,15 @@ function renderKarte(el,c){
   card.appendChild(h("div",{class:"fl"},[h("span",{text:"Zahlung (nur ein Vermerk, keine Bankdaten)"}),pay]));
   var no=h("textarea",{"aria-label":"Notizen",placeholder:"Notizen zum Kunden",class:"knotes"});no.value=c.notes||"";no.oninput=function(){c.notes=no.value;persist()};
   card.appendChild(fld("Notizen",no));
-  var ms=h("textarea",{"aria-label":"Nachricht an den Kunden",placeholder:"Kurzes Feedback für den Kunden, z. B. Gewicht bei Kniebeugen erhöhen",class:"knotes",maxlength:"600"});ms.value=c.msg||"";ms.oninput=function(){c.msg=ms.value;persist()};
-  card.appendChild(fld("Nachricht an den Kunden (kommt mit dem nächsten Plan-Code)",ms));
+  var ms=h("textarea",{"aria-label":"Nachricht an den Kunden",placeholder:"Kurzes Feedback für den Kunden, z. B. Gewicht bei Kniebeugen erhöhen",class:"knotes",maxlength:"600"});ms.value=c.mdraft!=null?c.mdraft:(c.msg||"");ms.oninput=function(){c.mdraft=ms.value;persist()};
+  card.appendChild(fld("Nachricht an den Kunden (wird erst nach Bestätigung gesendet)",ms));
+  var sst=h("div",{class:"msg2",role:"status"});if(c.msg)sst.textContent="Aktuell beim Kunden: „"+c.msg+"“";
+  var sbt=h("button",{class:"btn pri",type:"button",text:"Nachricht senden",onclick:function(){
+    var v=(c.mdraft!=null?c.mdraft:ms.value).trim();
+    if(!v&&!c.msg){ms.focus();return}
+    if(sbt.dataset.s!=="1"){sbt.dataset.s="1";sbt.textContent=v?"Wirklich senden? Nochmal tippen":"Nachricht beim Kunden löschen? Nochmal tippen";setTimeout(function(){if(sbt.isConnected&&sbt.dataset.s==="1"){sbt.dataset.s="";sbt.textContent="Nachricht senden"}},6000);return}
+    c.msg=v;c.mdraft=null;persist();sbt.dataset.s="";sbt.textContent="Nachricht senden";sst.textContent=v?"Gesendet: „"+v+"“":"Nachricht beim Kunden entfernt."}});
+  card.appendChild(h("div",{class:"row"},[sbt]));card.appendChild(sst);
   el.appendChild(card);
   var card2=h("div",{class:"kc"});
   card2.appendChild(h("h3",{text:"Trainingsplan"}));
@@ -1429,6 +1436,7 @@ __render=function(){
     var ost=h("div",{class:"zo",role:"status"});
     ocard.appendChild(h("div",{class:"row"},[h("button",{type:"button",class:"btn pri",text:"Senden",onclick:function(){
       var t=ota.value.trim();if(!t){ota.focus();return}
+      var sb2=this;if(sb2.dataset.s!=="1"){sb2.dataset.s="1";sb2.textContent="Wirklich senden? Nochmal tippen";setTimeout(function(){if(sb2.isConnected&&sb2.dataset.s==="1"){sb2.dataset.s="";sb2.textContent="Senden"}},6000);return}
       S.out=(S.out||[]).concat([{t:t.slice(0,400),ts:Date.now()}]).slice(-20);window.__outDraft="";persist();render()}})]));
     var lo=(S.out||[]).slice(-3).reverse();
     if(lo.length)ost.textContent="Zuletzt gesendet:\n"+lo.map(function(m){return relT(m.ts)+": "+m.t}).join("\n");
