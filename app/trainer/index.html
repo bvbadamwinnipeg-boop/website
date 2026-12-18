@@ -1648,7 +1648,7 @@ function viewConsent(){
     if(!ok.checked){am.textContent="Bitte bestätige zuerst den Datenschutzhinweis.";return}
     btn.disabled=true;sb.from("profiles").update({consent_at:new Date().toISOString()}).eq("id",SU.id).then(function(r){if(r.error)throw r.error;SPROF.consent_at=new Date().toISOString();return loadAll()}).catch(function(x){btn.disabled=false;am.textContent=errText(x)})}});
   gOpen(agHead("Datenschutz in Kürze").concat([
-    h("p",{text:"Dein Trainingsplan und deine Einträge (Gewichte, Wiederholungen, Notizen) werden in deinem Konto auf einem Server in der EU (Frankfurt) gespeichert. Dein Trainer (Adam Hanebaum, AKH Bodylab, Mölln) kann sie sehen, damit er dich betreuen kann. Sonst niemand."}),
+    h("p",{text:"Dein Trainingsplan und deine Einträge (Gewichte, Wiederholungen, Notizen) werden in deinem Konto beim Dienstleister Supabase gespeichert. Der Server steht in London (Großbritannien), für das ein Angemessenheitsbeschluss der EU gilt. Dein Trainer (Adam Hanebaum, AKH Bodylab, Mölln) kann sie sehen, damit er dich betreuen kann. Sonst niemand. Mehr dazu steht in der Datenschutzerklärung auf akh-bodylab.de."}),
     h("p",{text:"Du kannst jederzeit verlangen, dass dein Konto und alle Daten gelöscht werden. Schreib dazu an Akh.bodylab@gmail.com."}),
     h("label",{class:"ack"},[ok,h("span",{text:"Ich habe den Datenschutzhinweis gelesen und bin einverstanden."})]),btn,am]));
 }
