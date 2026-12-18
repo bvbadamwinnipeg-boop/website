@@ -349,6 +349,26 @@ body{background:var(--bg);font-size:15px}
 .zrow .zt{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.98rem;line-height:1.35}
 .zrow .zx{color:var(--muted);font-size:.78rem;margin-top:.2rem;overflow-wrap:anywhere}
 .zent h3{margin-top:0}
+.mk{display:inline-flex;align-items:center;gap:.25rem;font:700 .7rem "IBM Plex Mono",monospace;border-radius:999px;padding:.18rem .55rem;white-space:nowrap}
+.mk-new{background:#2f9e5b;color:#fff}.mk-msg{background:#3b82f6;color:#fff}
+.krow .kr1 .mks{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
+.mini{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.55rem}
+.mchip{position:relative;flex:1 1 4.2rem;min-width:4.2rem;max-width:7.5rem;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.3rem .45rem .35rem}
+.mchip span{display:block;font:600 .68rem "IBM Plex Mono",monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mchip .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:.28rem;overflow:hidden}
+.mchip .bar i{display:block;height:100%;background:var(--accent)}
+.mchip.nw{border-color:#2f9e5b}.mchip.nw:after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#2f9e5b;border:2px solid var(--surface)}
+.pday{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:.55rem .7rem;margin:.5rem 0}
+.pday.nw{border-left:4px solid #2f9e5b}
+.pday .ph{display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.3rem}
+.pday .ph b{font-weight:800}.pday .ph small{color:var(--muted);font:500 .72rem "IBM Plex Mono",monospace}
+.pex{display:flex;align-items:center;gap:.45rem;padding:.22rem 0;border-top:1px solid var(--line);font-size:.85rem}
+.pex:first-of-type{border-top:0}
+.pex .qn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pex .qd{display:flex;gap:2px;flex:0 0 auto}.pex .qd i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.14)}.pex .qd i.on{background:var(--accent)}
+.pex .qw{flex:0 0 auto;color:var(--muted);font:500 .72rem "IBM Plex Mono",monospace;min-width:3.6rem;text-align:right}
+.pex .qm{flex:0 0 auto;width:.6rem;height:.6rem;border-radius:50%;background:transparent}.pex .qm.nw{background:#2f9e5b}
+.pnote{color:var(--muted);font-size:.78rem;margin:0 0 .25rem 0;overflow-wrap:anywhere}
 .cout textarea{width:100%;min-height:4.2rem;font:inherit}
 .cout .zo{color:var(--muted);font-size:.82rem;margin:.4rem 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .kname{font:800 1.25rem/1.2 "Archivo",sans-serif !important;margin-bottom:.7rem}
@@ -1236,7 +1256,7 @@ function weekReport(){
   var st=wkStats(S.week),ex=[];
   S.plan.forEach(function(d){d.ex.forEach(function(x){
     var l=lg(x.id,S.week),dn=0,n=nsets(x);if(l){for(var i=0;i<n;i++){if(l.s[i]&&l.s[i].d)dn++}}
-    var b=st.best[x.id];ex.push({n:x.name,g:x.group,d:dn,t:n,k:b?b.kg:0,r:b?b.r:0,nt:String(l&&l.note||"").slice(0,300),f:l&&l.form||"",nx:l&&l.next||""})})});
+    var b=st.best[x.id];ex.push({id:x.id,n:x.name,g:x.group,d:dn,t:n,k:b?b.kg:0,r:b?b.r:0,nt:String(l&&l.note||"").slice(0,300),f:l&&l.form||"",nx:l&&l.next||""})})});
   return {n:S.clientName||"",w:S.week,sd:st.done,sp:st.plan,td:st.days,tt:st.dayTot,v:Math.round(st.vol),ex:ex};
 }
 var kv=null;
@@ -1258,8 +1278,45 @@ function inItems(c){
     out.push({k:"n",ts:base,w:w,ex:x.n,txt:x.nt||"",tg:tg,nw:nk.indexOf(key)<0,key:key})})});
   out.sort(function(a,b){return a.k===b.k?b.ts-a.ts:(a.k==="m"?-1:1)});
   return out}
+function planView(c){
+  var ws=Object.keys(c.reports||{}).map(Number).sort(function(a,b){return b-a}),w=ws[0],r=w?c.reports[w]:null,xs=c.xsk||[],days=[],nwT=0;
+  ((c.st&&c.st.plan)||[]).forEach(function(d){
+    if(!d.ex||!d.ex.length)return;
+    var di={d:d,ex:[],done:0,tot:0,nw:false};
+    d.ex.forEach(function(x){
+      var e=null;if(r){(r.ex||[]).forEach(function(y){if(!e&&y.id&&y.id===x.id)e=y});if(!e)(r.ex||[]).forEach(function(y){if(!e&&!y.id&&y.n===x.name)e=y})}
+      var t=e?e.t:nsets(x),dn=e?e.d:0;
+      var act=!!e&&(e.d>0||e.k>0||e.nt||e.f||e.nx);
+      var key=act?w+"|"+x.name+"|"+e.d+"|"+e.k+"|"+e.r+"|"+(e.nt||"")+"|"+(e.f||"")+"|"+(e.nx||""):"";
+      var nw=act&&xs.indexOf(key)<0;if(nw){di.nw=true;nwT++}
+      di.done+=dn;di.tot+=t;di.ex.push({x:x,e:e,t:t,dn:dn,key:key,nw:nw})});
+    days.push(di)});
+  return {w:w,days:days,nw:nwT}}
+function newEx(c){return planView(c).nw}
 function inNew(c){return inItems(c).filter(function(i){return i.nw}).length}
-function inSeen(c){c.seen=Date.now();c.nsk=inItems(c).filter(function(i){return i.k==="n"}).map(function(i){return i.key});persist()}
+function inSeen(c){c.seen=Date.now();c.nsk=inItems(c).filter(function(i){return i.k==="n"}).map(function(i){return i.key});var ks=[];planView(c).days.forEach(function(di){di.ex.forEach(function(q){if(q.key)ks.push(q.key)})});c.xsk=ks.slice(-300);persist()}
+function miniPlan(pv){
+  var m=h("div",{class:"mini"});
+  pv.days.forEach(function(di){var pc=di.tot?Math.min(100,Math.round(di.done/di.tot*100)):0;
+    var ch=h("div",{class:"mchip"+(di.nw?" nw":""),title:di.d.name||"Tag"},[h("span",{text:di.d.name||"Tag"}),h("div",{class:"bar"},[(function(){var i=h("i");i.style.width=pc+"%";return i})()])]);
+    m.appendChild(ch)});
+  return m}
+function planCard(c){
+  var pv=planView(c),card=h("div",{class:"kc zent"});
+  card.appendChild(h("h3",{text:"Plan von "+c.name+(pv.w?" · Woche "+pv.w:"")}));
+  card.appendChild(h("p",{class:"sub",text:"Grüner Punkt = neu seit deinem letzten Besuch. Die Kästchen zeigen die erledigten Sätze."}));
+  if(!pv.days.length)card.appendChild(h("p",{class:"sub",text:"Dieser Plan hat noch keine Übungen."}));
+  pv.days.forEach(function(di){
+    var box=h("div",{class:"pday"+(di.nw?" nw":"")});
+    box.appendChild(h("div",{class:"ph"},[h("b",{text:di.d.name||"Tag"}),h("span",{},[di.nw?h("span",{class:"mk mk-new",text:"● Neu"}):null,h("small",{text:" "+di.done+"/"+di.tot+" Sätze"})])]));
+    di.ex.forEach(function(q){
+      var dots=h("span",{class:"qd"});for(var k=0;k<Math.min(q.t,10);k++)dots.appendChild(h("i",{class:k<q.dn?"on":""}));
+      var best=q.e&&q.e.k?String(q.e.k).replace(".",",")+"×"+q.e.r:"";
+      box.appendChild(h("div",{class:"pex"},[h("span",{class:"qm"+(q.nw?" nw":"")}),h("span",{class:"qn",text:q.x.name}),dots,h("span",{class:"qw",text:best})]));
+      var fm={good:"Form gut",mid:"Form mittel",bad:"Form schlecht"}[q.e&&q.e.f],nm={up:"Gewicht erhöhen",same:"Gewicht gleich",down:"Gewicht senken"}[q.e&&q.e.nx],tg=[fm,nm].filter(Boolean).join(" · ");
+      if(q.e&&(q.e.nt||tg))box.appendChild(h("div",{class:"pnote",text:"✎ "+(tg?tg+(q.e.nt?" – ":""):"")+(q.e.nt?"„"+q.e.nt+"“":"")}))});
+    card.appendChild(box)});
+  return card}
 function zrow(i,c,go){
   var head=h("div",{class:"zh"},[h("b",{text:(c?c.name:"")||(i.k==="m"?"Nachricht":i.ex)}),h("small",{text:(i.k==="m"?relT(i.ts):"Woche "+i.w)+(i.nw?" · NEU":"")})]);
   var kids=[head];
@@ -1306,11 +1363,11 @@ function renderListe(el){
     if(c.appt)tags.appendChild(ktag((st==="past"?"Termin war ":"Termin ")+fmtAppt(c.appt),st==="soon"?"gold":st==="past"?"mute":""));
     if(r)tags.appendChild(ktag("Woche "+r.w+": "+r.td+"/"+r.tt+" Trainings",""));else tags.appendChild(ktag("Keine Rückmeldung","mute"));
     if(rbDue(c))tags.appendChild(ktag("Rückmeldung fällig","gold"));
-    var nn=inNew(c);if(nn)tags.appendChild(ktag("💬 "+nn+" neu","gold"));
+    var nn=inNew(c),pv=planView(c);
     if(c.act)tags.appendChild(ktag("Aktiv "+relT(Date.parse(c.act)),"mute"));
     var row=h("button",{class:"krow",type:"button",onclick:function(){kv=c.id;render();window.scrollTo(0,0)}},[
-      h("div",{class:"kr1"},[h("b",{text:c.name}),c.pay==="offen"?ktag("offen","gold"):c.pay==="bezahlt"?ktag("bezahlt","ok"):null]),
-      sub?h("div",{class:"sub",text:sub}):null,tags]);
+      h("div",{class:"kr1"},[h("b",{text:c.name}),h("span",{class:"mks"},[pv.nw?h("span",{class:"mk mk-new",text:"● Neu im Plan"}):null,nn?h("span",{class:"mk mk-msg",text:"💬 "+nn+(nn===1?" Nachricht":" Nachrichten")}):null,c.pay==="offen"?ktag("offen","gold"):c.pay==="bezahlt"?ktag("bezahlt","ok"):null])]),
+      sub?h("div",{class:"sub",text:sub}):null,miniPlan(pv),tags]);
     el.appendChild(row);
   });
   var neu=h("div",{class:"kc"});neu.appendChild(h("h3",{text:"Neuer Kunde"}));
@@ -1344,6 +1401,7 @@ function renderKarte(el,c){
   if(!ib.length)ic.appendChild(h("p",{class:"sub",text:"Noch keine Nachricht oder Notiz von diesem Kunden."}));
   ib.slice(0,30).forEach(function(i){ic.appendChild(zrow(i,null,null))});
   el.appendChild(ic);
+  el.appendChild(planCard(c));
   setTimeout(function(){if(kv===c.id)inSeen(c)},0);
   var card=h("div",{class:"kc"});
   var nm=h("input",{type:"text",value:c.name,"aria-label":"Name",class:"kname"});
@@ -1443,7 +1501,7 @@ __render=function(){
     ocard.appendChild(ost);
     hr2.parentNode.insertBefore(ocard,hr2.nextSibling)}}
   var tkk=document.getElementById("tabK");
-  if(tkk&&!CLIENT){var rt=own||S,tn=0;(rt.clients||[]).forEach(function(c){tn+=inNew(c)});tkk.textContent="Kunden"+(tn?" ("+tn+")":"")}
+  if(tkk&&!CLIENT){var rt=own||S,tn=0;(rt.clients||[]).forEach(function(c){if(inNew(c)+newEx(c)>0)tn++});tkk.textContent="Kunden"+(tn?" ("+tn+")":"")}
   if(view==="k"&&!CLIENT&&!cli)renderKund();
 };
 document.getElementById("cbarB").onclick=function(){
@@ -1553,7 +1611,7 @@ function gEl(){return document.getElementById("authgate")}
 function gOpen(kids){var g=gEl();if(!g){g=h("div",{id:"authgate",role:"dialog","aria-modal":"true","aria-label":"Anmeldung"});document.body.appendChild(g)}g.innerHTML="";var c=h("div",{class:"ag"});kids.forEach(function(k){if(k)c.appendChild(k)});g.appendChild(c);return c}
 function gClose(){var g=gEl();if(g)g.remove()}
 function agHead(title,sub){return [h("p",{class:"ab",text:"AKH Bodylab"}),h("h1",{text:title}),sub?h("p",{text:sub}):null]}
-function agField(label,type,ac,val){var i=h("input",{type:type,autocomplete:ac,"aria-label":label});if(val)i.value=val;return {box:h("label",{},[document.createTextNode(label),i]),inp:i}}
+function agField(label,type,ac,val){var i=h("input",{type:type,autocomplete:ac,name:ac==="username"?"username":(ac.indexOf("password")>=0?"password":null),"aria-label":label});if(val)i.value=val;return {box:h("label",{},[document.createTextNode(label),i]),inp:i}}
 function errText(e){var m=String(e&&e.message||e||"");
   if(/Invalid login/i.test(m))return "E-Mail oder Passwort stimmt nicht.";
   if(/rate limit|too many/i.test(m))return "Zu viele Versuche. Warte kurz und probier es dann noch einmal.";
@@ -1562,14 +1620,15 @@ function errText(e){var m=String(e&&e.message||e||"");
   if(/same|different/i.test(m))return "Das neue Passwort muss anders sein als das alte.";
   return "Das hat nicht geklappt. "+m}
 function viewLogin(msg,email){
+  if(!email){try{email=localStorage.getItem("akh-last-email")||""}catch(x){}}
   var e=agField("E-Mail","email","username",email||""),p=agField("Passwort","password","current-password"),am=h("div",{class:"amsg",role:"status",text:msg||""});
   var go=function(){
     am.textContent="";var em=e.inp.value.trim().toLowerCase(),pw=p.inp.value;if(!em||!pw){am.textContent="Bitte E-Mail und Passwort eingeben.";return}
     btn.disabled=true;btn.textContent="Einen Moment …";
-    sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){if(r.error)throw r.error;SU=r.data.user;return afterLogin()}).catch(function(x){btn.disabled=false;btn.textContent="Anmelden";am.textContent=errText(x)})};
-  var btn=h("button",{type:"button",class:"abtn",text:"Anmelden",onclick:go});
-  [e.inp,p.inp].forEach(function(i){i.onkeydown=function(ev){if(ev.key==="Enter")go()}});
-  gOpen(agHead(CLIENT?"Dein Training":"Trainer-Anmeldung",CLIENT?"Melde dich mit deinem Konto an. Die Zugangsdaten bekommst du von deinem Trainer.":"Melde dich mit deinem Trainer-Konto an.").concat([e.box,p.box,btn,h("button",{type:"button",class:"alink",text:"Passwort vergessen?",onclick:function(){viewForgot(e.inp.value)}}),am]));
+    sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){if(r.error)throw r.error;SU=r.data.user;try{localStorage.setItem("akh-last-email",em)}catch(x){}return afterLogin()}).catch(function(x){btn.disabled=false;btn.textContent="Anmelden";am.textContent=errText(x)})};
+  var btn=h("button",{type:"submit",class:"abtn",text:"Anmelden"});
+  var fm=h("form",{autocomplete:"on",action:"#",method:"post"},[e.box,p.box,btn]);fm.onsubmit=function(ev){ev.preventDefault();go()};
+  gOpen(agHead(CLIENT?"Dein Training":"Trainer-Anmeldung",CLIENT?"Melde dich mit deinem Konto an. Die Zugangsdaten bekommst du von deinem Trainer.":"Melde dich mit deinem Trainer-Konto an.").concat([fm,h("button",{type:"button",class:"alink",text:"Passwort vergessen?",onclick:function(){viewForgot(e.inp.value)}}),am]));
 }
 function viewForgot(email){
   var e=agField("E-Mail","email","username",email||""),am=h("div",{class:"amsg",role:"status"});
