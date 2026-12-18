@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://akh-bodylab.de/sitemap.xml
-
-User-agent: *
 Disallow: /app/
+Sitemap: https://akh-bodylab.de/sitemap.xml
