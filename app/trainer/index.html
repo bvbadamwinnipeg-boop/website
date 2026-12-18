@@ -1720,7 +1720,7 @@ function renderAcct(){var host=document.getElementById("acctHost");if(!host)retu
   var lib=window.__SBMOCK||window.supabase;
   if(!lib){document.body.classList.add("web");viewMsg("Zu wenig Speicher oder blockiert","Die Anmeldung konnte nicht geladen werden. Lade die Seite neu.","Neu laden",function(){location.reload()});return}
   document.body.classList.add("web");if(CLIENT)document.body.classList.add("wcl");
-  sb=window.__SBMOCK?window.__SBMOCK.createClient():lib.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.__SBMOCK?window.__SBMOCK.createClient():lib.createClient(SBURL,SBKEY,{auth:{storageKey:"akh-auth-"+(CLIENT?"client":"trainer"),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   window.__sync={touch:touch,sb:sb};
   gOpen(agHead("Einen Moment …"));
   sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY")setTimeout(viewNewPw,0)});
