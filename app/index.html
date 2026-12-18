@@ -487,6 +487,7 @@ body.wcl #editBtn{display:none !important}
 #authgate .amsg{min-height:1.2rem;margin-top:.7rem;font-size:.85rem;color:#F4C98A}
 #authgate .ack{display:flex;gap:.55rem;align-items:flex-start;font-size:.85rem;margin:.9rem 0 .2rem;cursor:pointer;color:#D8CDCD}
 #authgate .ack input{margin-top:.2rem;width:1.1rem;height:1.1rem;flex:none}
+.cinst .istep{margin:.4rem 0 .8rem;padding-left:1.2rem}.cinst .istep li{margin:.25rem 0}
 #acctHost .acct p{margin:.2rem 0 .6rem;font-size:.85rem}
 #acctHost .acct input{width:100%;box-sizing:border-box;font:inherit;padding:.6rem .7rem;border-radius:10px;margin:.3rem 0}
 </style>
@@ -1500,6 +1501,8 @@ __render=function(){
     if(lo.length)ost.textContent="Zuletzt gesendet:\n"+lo.map(function(m){return relT(m.ts)+": "+m.t}).join("\n");
     ocard.appendChild(ost);
     hr2.parentNode.insertBefore(ocard,hr2.nextSibling)}}
+  var oi=document.getElementById("cinst");if(oi)oi.remove();
+  if(CLIENT&&!imp&&window.__installCard){var ic0=window.__installCard();if(ic0){var af=document.getElementById("cout")||document.getElementById("cmsg")||a.querySelector(".hero");if(af&&af.parentNode)af.parentNode.insertBefore(ic0,af.nextSibling)}}
   var tkk=document.getElementById("tabK");
   if(tkk&&!CLIENT){var rt=own||S,tn=0;(rt.clients||[]).forEach(function(c){if(inNew(c)+newEx(c)>0)tn++});tkk.textContent="Kunden"+(tn?" ("+tn+")":"")}
   if(view==="k"&&!CLIENT&&!cli)renderKund();
@@ -1792,6 +1795,26 @@ function renderAcct(){var host=document.getElementById("acctHost");if(!host)retu
   document.body.classList.add("web");if(CLIENT)document.body.classList.add("wcl");
   sb=window.__SBMOCK?window.__SBMOCK.createClient():lib.createClient(SBURL,SBKEY,{auth:{storageKey:"akh-auth-"+(CLIENT?"client":"trainer"),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   window.__sync={touch:touch,sb:sb};
+window.addEventListener("beforeinstallprompt",function(ev){ev.preventDefault();window.__ip=ev;try{render()}catch(x){}});
+window.addEventListener("appinstalled",function(){try{localStorage.setItem("akh-inst-off","1")}catch(x){}window.__ip=null;var c=document.getElementById("cinst");if(c)c.remove()});
+window.__installCard=function(){
+  var sa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+  if(sa)return null;try{if(localStorage.getItem("akh-inst-off"))return null}catch(x){}
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var card=h("div",{id:"cinst",class:"kc cinst"});
+  card.appendChild(h("h3",{text:"Als App auf den Startbildschirm"}));
+  var off=function(){try{localStorage.setItem("akh-inst-off","1")}catch(x){}card.remove()};
+  if(window.__ip){
+    card.appendChild(h("p",{class:"sub",text:"Ein Tipp, dann liegt die App wie jede andere auf deinem Handy. Du bleibst angemeldet."}));
+    card.appendChild(h("div",{class:"row"},[h("button",{type:"button",class:"btn pri",text:"App installieren",onclick:function(){var ip=window.__ip;try{ip.prompt();ip.userChoice.then(function(r){window.__ip=null;if(r&&r.outcome==="accepted")off();else render()})}catch(x){}}}),h("button",{type:"button",class:"btn",text:"Später",onclick:off})]));
+  }else{
+    var steps=ios?["Tippe unten in Safari auf das Teilen-Symbol (Quadrat mit Pfeil nach oben).","Scrolle und tippe auf „Zum Home-Bildschirm“.","Tippe oben rechts auf „Hinzufügen“."]:["Tippe oben rechts im Browser auf die drei Punkte.","Tippe auf „App installieren“ oder „Zum Startbildschirm hinzufügen“.","Bestätige mit „Installieren“ oder „Hinzufügen“."];
+    card.appendChild(h("p",{class:"sub",text:"So liegt die App wie jede andere auf deinem Handy und du bleibst angemeldet:"}));
+    var ol=h("ol",{class:"istep"});steps.forEach(function(t){ol.appendChild(h("li",{text:t}))});card.appendChild(ol);
+    if(ios)card.appendChild(h("p",{class:"sub",text:"Das klappt am besten in Safari."}));
+    card.appendChild(h("div",{class:"row"},[h("button",{type:"button",class:"btn",text:"Erledigt, nicht mehr anzeigen",onclick:off})]));
+  }
+  return card};
   gOpen(agHead("Einen Moment …"));
   sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY")setTimeout(viewNewPw,0)});
   var hashRec=/type=recovery/.test(location.hash);
