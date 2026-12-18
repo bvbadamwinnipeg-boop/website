@@ -342,6 +342,15 @@ body{background:var(--bg);font-size:15px}
 .ktag{font:500 .72rem "IBM Plex Mono",monospace;background:var(--soft);border-radius:999px;padding:.2rem .55rem;color:var(--ink,#231C1D)}
 .ktag.gold{background:var(--gold);color:#1c1300}.ktag.ok{background:#DCE8D8;color:#2c5a33}.ktag.mute{color:var(--muted)}
 .kback{margin-bottom:.7rem}
+.zrow{display:block;width:100%;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:.65rem .8rem;margin:.45rem 0;color:inherit;font:inherit;cursor:pointer}
+.zrow.nw{border-left:4px solid var(--accent)}
+.zrow .zh{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.zrow .zh b{font-weight:800}.zrow .zh small{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.zrow .zt{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.98rem;line-height:1.35}
+.zrow .zx{color:var(--muted);font-size:.78rem;margin-top:.2rem;overflow-wrap:anywhere}
+.zent h3{margin-top:0}
+.cout textarea{width:100%;min-height:4.2rem;font:inherit}
+.cout .zo{color:var(--muted);font-size:.82rem;margin:.4rem 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .kname{font:800 1.25rem/1.2 "Archivo",sans-serif !important;margin-bottom:.7rem}
 .fl{display:block;margin-top:.7rem}.fl>span{display:block;font:500 .72rem "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.3rem}
 .kc input[type=text],.kc input[type=date],.kc input[type=datetime-local],.kc select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:.6rem .7rem;min-height:2.75rem;font:inherit;color:inherit}
@@ -1229,6 +1238,27 @@ function apptState(v){var d=apptTs(v),n=Date.now();if(isNaN(d))return"";if(d<n-3
 function lastRep(c){var ws=Object.keys(c.reports||{}).map(Number).sort(function(a,b){return b-a});return ws.length?c.reports[ws[0]]:null}
 function rbDue(c){var base=c.rcv||c.created;if(!base){c.created=Date.now();return false}return Date.now()-base>7*864e5}
 function ktag(txt,cls){return h("span",{class:"ktag "+(cls||""),text:txt})}
+function relT(ts){var m=Math.round((Date.now()-ts)/6e4);if(isNaN(m))return"";if(m<1)return"gerade eben";if(m<60)return"vor "+m+" Min.";var hh=Math.round(m/60);if(hh<24)return"vor "+hh+" Std.";var dd=Math.round(hh/24);return dd===1?"gestern":"vor "+dd+" Tagen"}
+function inItems(c){
+  var out=[],seen=c.seen||0,nk=c.nsk||[];
+  (c.inbox||[]).forEach(function(m){out.push({k:"m",ts:m.ts||0,txt:m.t,nw:(m.ts||0)>seen})});
+  var ws=Object.keys(c.reports||{}).map(Number).sort(function(a,b){return b-a}).slice(0,2),base=Date.parse(c.act)||c.rcv||0;
+  ws.forEach(function(w){((c.reports[w]||{}).ex||[]).forEach(function(x){
+    var tg=[{good:"Form gut",mid:"Form mittel",bad:"Form schlecht"}[x.f],{up:"Gewicht erhöhen",same:"Gewicht gleich",down:"Gewicht senken"}[x.nx]].filter(Boolean).join(" · ");
+    if(!x.nt&&!tg)return;var key=w+"|"+x.n+"|"+x.nt+"|"+tg;
+    out.push({k:"n",ts:base,w:w,ex:x.n,txt:x.nt||"",tg:tg,nw:nk.indexOf(key)<0,key:key})})});
+  out.sort(function(a,b){return a.k===b.k?b.ts-a.ts:(a.k==="m"?-1:1)});
+  return out}
+function inNew(c){return inItems(c).filter(function(i){return i.nw}).length}
+function inSeen(c){c.seen=Date.now();c.nsk=inItems(c).filter(function(i){return i.k==="n"}).map(function(i){return i.key});persist()}
+function zrow(i,c,go){
+  var head=h("div",{class:"zh"},[h("b",{text:(c?c.name:"")||(i.k==="m"?"Nachricht":i.ex)}),h("small",{text:(i.k==="m"?relT(i.ts):"Woche "+i.w)+(i.nw?" · NEU":"")})]);
+  var kids=[head];
+  if(i.k==="m")kids.push(h("p",{class:"zt",text:i.txt}));
+  else{kids.push(h("p",{class:"zt",text:(c?i.ex+": ":"")+(i.txt?"„"+i.txt+"“":i.tg)}));if(i.txt&&i.tg)kids.push(h("div",{class:"zx",text:i.tg}))}
+  if(i.k==="m"&&c)kids.splice(1,0,h("div",{class:"zx",text:"Nachricht an dich"}));
+  var at={class:"zrow"+(i.nw?" nw":"")};if(go)at.type="button";var el=h(go?"button":"div",at,kids);
+  if(go)el.onclick=go;return el}
 function renderKund(){
   var el=document.getElementById("kund");el.innerHTML="";
   if(!S.clients)S.clients=[];
@@ -1245,6 +1275,17 @@ function renderListe(el){
     h("div",{class:"kt"+(off?" warn":"")},[h("b",{text:String(off)}),h("span",{text:"Zahlung offen"})]),
     h("div",{class:"kt"+(due?" warn":"")},[h("b",{text:String(due)}),h("span",{text:"Rückmeldung fällig"})])]);
   el.appendChild(sum);
+  var all=[];cl.forEach(function(c){inItems(c).forEach(function(i){i.c=c;all.push(i)})});
+  all.sort(function(a,b){return a.k===b.k?b.ts-a.ts:(a.k==="m"?-1:1)});
+  var nNew=all.filter(function(i){return i.nw}).length;
+  var pb=h("div",{class:"kc zent"});
+  pb.appendChild(h("h3",{text:"Zentrale: Rückmeldungen"+(nNew?" ("+nNew+" neu)":"")}));
+  if(!all.length)pb.appendChild(h("p",{class:"sub",text:"Noch keine Nachrichten oder Notizen von Kunden. Sie erscheinen hier automatisch, sobald ein Kunde dir schreibt oder im Training etwas notiert."}));
+  all.slice(0,10).forEach(function(i){pb.appendChild(zrow(i,i.c,function(){kv=i.c.id;render();window.scrollTo(0,0)}))});
+  if(all.length>10)pb.appendChild(h("p",{class:"sub",text:"Weitere Einträge findest du in der Karte des jeweiligen Kunden."}));
+  if(nNew)pb.appendChild(h("button",{class:"btn sm",type:"button",text:"Alles als gelesen markieren",onclick:function(){cl.forEach(inSeen);render()}}));
+  el.appendChild(pb);
+  el.appendChild(h("h3",{class:"zhd",text:"Deine Kunden"}));
   var sorted=cl.slice().sort(function(a,b){
     var ta=apptTs(a.appt),tb=apptTs(b.appt),fa=!isNaN(ta)&&ta>=now-36e5,fb=!isNaN(tb)&&tb>=now-36e5;
     if(fa&&fb)return ta-tb;if(fa)return -1;if(fb)return 1;return String(a.name).localeCompare(String(b.name),"de")});
@@ -1256,6 +1297,8 @@ function renderListe(el){
     if(c.appt)tags.appendChild(ktag((st==="past"?"Termin war ":"Termin ")+fmtAppt(c.appt),st==="soon"?"gold":st==="past"?"mute":""));
     if(r)tags.appendChild(ktag("Woche "+r.w+": "+r.td+"/"+r.tt+" Trainings",""));else tags.appendChild(ktag("Keine Rückmeldung","mute"));
     if(rbDue(c))tags.appendChild(ktag("Rückmeldung fällig","gold"));
+    var nn=inNew(c);if(nn)tags.appendChild(ktag("💬 "+nn+" neu","gold"));
+    if(c.act)tags.appendChild(ktag("Aktiv "+relT(Date.parse(c.act)),"mute"));
     var row=h("button",{class:"krow",type:"button",onclick:function(){kv=c.id;render();window.scrollTo(0,0)}},[
       h("div",{class:"kr1"},[h("b",{text:c.name}),c.pay==="offen"?ktag("offen","gold"):c.pay==="bezahlt"?ktag("bezahlt","ok"):null]),
       sub?h("div",{class:"sub",text:sub}):null,tags]);
@@ -1283,11 +1326,16 @@ function renderListe(el){
       S=norm(o);kv=null;persist();render();window.scrollTo(0,0)}})]));
   sc.appendChild(bm);
   el.appendChild(sc);
-  if(window.__sync&&SU)el.appendChild(accountCard());
 }
 function fld(label,input){return h("label",{class:"fl"},[h("span",{text:label}),input])}
 function renderKarte(el,c){
   el.appendChild(h("button",{class:"btn sm kback",type:"button",text:"← Alle Kunden",onclick:function(){kv=null;render();window.scrollTo(0,0)}}));
+  var ib=inItems(c),ic=h("div",{class:"kc zent"});
+  ic.appendChild(h("h3",{text:"Rückmeldungen von "+c.name}));
+  if(!ib.length)ic.appendChild(h("p",{class:"sub",text:"Noch keine Nachricht oder Notiz von diesem Kunden."}));
+  ib.slice(0,30).forEach(function(i){ic.appendChild(zrow(i,null,null))});
+  el.appendChild(ic);
+  setTimeout(function(){if(kv===c.id)inSeen(c)},0);
   var card=h("div",{class:"kc"});
   var nm=h("input",{type:"text",value:c.name,"aria-label":"Name",class:"kname"});
   nm.oninput=function(){c.name=nm.value;persist()};
@@ -1368,6 +1416,23 @@ __render=function(){
   document.getElementById("editBtn").style.display=cli?"none":"";
   var om=document.getElementById("cmsg");if(om)om.remove();
   if(CLIENT&&!imp&&S.msg&&S.msg!==S.msgRead){var hr=a.querySelector(".hero");if(hr&&hr.parentNode){var cm=h("div",{id:"cmsg",class:"cmsg",role:"status"},[h("small",{text:"Nachricht von "+(S.coach||"deinem Trainer")}),h("p",{text:S.msg}),h("button",{type:"button",class:"btn sm",text:"Gelesen",onclick:function(){S.msgRead=S.msg;persist();render()}})]);hr.parentNode.insertBefore(cm,hr.nextSibling)}}
+  var oc=document.getElementById("cout");if(oc)oc.remove();
+  if(CLIENT&&!imp&&window.__sync){var hr2=document.getElementById("cmsg")||a.querySelector(".hero");if(hr2&&hr2.parentNode){
+    var ocard=h("div",{id:"cout",class:"kc cout"});
+    ocard.appendChild(h("h3",{text:"Nachricht an "+(S.coach||"deinen Trainer")}));
+    var ota=h("textarea",{"aria-label":"Nachricht an den Trainer",class:"knotes",maxlength:"400",placeholder:"z. B. Schulter zwickt beim Bankdrücken. Können wir die Übung tauschen?"});
+    ota.value=window.__outDraft||"";ota.oninput=function(){window.__outDraft=ota.value};
+    ocard.appendChild(ota);
+    var ost=h("div",{class:"zo",role:"status"});
+    ocard.appendChild(h("div",{class:"row"},[h("button",{type:"button",class:"btn pri",text:"Senden",onclick:function(){
+      var t=ota.value.trim();if(!t){ota.focus();return}
+      S.out=(S.out||[]).concat([{t:t.slice(0,400),ts:Date.now()}]).slice(-20);window.__outDraft="";persist();render()}})]));
+    var lo=(S.out||[]).slice(-3).reverse();
+    if(lo.length)ost.textContent="Zuletzt gesendet:\n"+lo.map(function(m){return relT(m.ts)+": "+m.t}).join("\n");
+    ocard.appendChild(ost);
+    hr2.parentNode.insertBefore(ocard,hr2.nextSibling)}}
+  var tkk=document.getElementById("tabK");
+  if(tkk&&!CLIENT){var rt=own||S,tn=0;(rt.clients||[]).forEach(function(c){tn+=inNew(c)});tkk.textContent="Kunden"+(tn?" ("+tn+")":"")}
   if(view==="k"&&!CLIENT&&!cli)renderKund();
 };
 document.getElementById("cbarB").onclick=function(){
@@ -1594,7 +1659,7 @@ async function pullProgress(quiet){
   var r=await sb.from("client_state").select("client_id,data,updated_at").in("client_id",cl.map(function(c){return c.rid}));
   if(r.error)throw r.error;var ch=false;
   (r.data||[]).forEach(function(row){var c=cl.filter(function(x){return x.rid===row.client_id})[0];if(!c||c.sra===row.updated_at)return;
-    c.reports=reportsFromState(row.data);c.sra=row.updated_at;c.act=row.updated_at;c.rcv=Date.parse(row.updated_at)||c.rcv;ch=true});
+    c.reports=reportsFromState(row.data);c.inbox=(row.data&&Array.isArray(row.data.out))?row.data.out.slice(-20):[];c.sra=row.updated_at;c.act=row.updated_at;c.rcv=Date.parse(row.updated_at)||c.rcv;ch=true});
   if(ch){try{localStorage.setItem(LS,JSON.stringify(root))}catch(e){}if(!quiet&&!inputFocused()&&view==="k")render()}
 }
 window.__syncRefresh=function(){if(!SU)return Promise.resolve();return syncClients().then(function(){return pullProgress(false)}).then(function(){render()}).catch(function(e){setStatus(errText(e))})};
