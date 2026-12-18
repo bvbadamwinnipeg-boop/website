@@ -27,6 +27,8 @@
 .rc-float{visibility:hidden;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s,visibility 0s .25s}
 .rc-float.fab--show{visibility:visible;opacity:1;transform:none;transition-delay:0s}
 html.view-preise .rc-float{visibility:hidden;opacity:0}
+
+@media (max-width: 700px) { footer { padding-bottom: 9rem; } }
 </style>
 </head><body>
 <style id="fonts">
@@ -57,6 +59,16 @@ html.view-preise .rc-float{visibility:hidden;opacity:0}
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
+
+@media all {
+  :root[data-theme="dark"] {
+    --bg: #171314; --surface: #211A1C; --ink: #F1EBE7; --muted: #B7ABAB; --line: #3A2F31;
+    --accent: #BC4A5F; --accent-ink: #FFFFFF; --accent-soft: #3A2428;
+    --band: #1F1819; --band-ink: #F1EBE7; --band-muted: #B7ABAB; --band-accent: #D0697B;
+    color-scheme: dark;
+  }
+  :root[data-theme="dark"] .brand-mark { filter: brightness(1.9) saturate(1.15); }
+}
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
 body {
@@ -2222,7 +2234,7 @@ var h=document.querySelector('.xm-offer .xo-h > span:last-child');if(h)h.textCon
   });
   var start = null;
   try { start = localStorage.getItem('akh-lang'); } catch (e) {}
-  if (!start) { start = /^en/i.test(navigator.language || '') ? 'en' : 'de'; }
+  if (!start) { start = 'de'; }
   if (start === 'en') { setLang('en', false); }
 
   // Impressum und Datenschutz: nur auf Klick sichtbar
