@@ -1327,6 +1327,52 @@ function zrow(i,c,go){
   if(i.k==="m"&&c)kids.splice(1,0,h("div",{class:"zx",text:"Nachricht an dich"}));
   var at={class:"zrow"+(i.nw?" nw":"")};if(go)at.type="button";var el=h(go?"button":"div",at,kids);
   if(go)el.onclick=go;return el}
+function tplBuiltin(){
+  function d(n,a){return {name:n,ex:a.map(mkEx)}}
+  function dd(n){return {name:n,ex:(SEED[n]||[]).map(mkEx)}}
+  return [
+   {id:"b-gk3",name:"Ganzkörper, 3 Tage",b:1,plan:[
+    d("Ganzkörper A",[["Kniebeuge","Quadrizeps","3","6–8","3 Min.","So tief, wie du sauber bleibst."],["Flachbankdrücken mit Langhantel","Brust","3","6–8","2–3 Min.","Kontrolliert zur Brust."],["Rudern am Kabel eng","Lat","3","10–12","2 Min.","Schulterblätter zusammenziehen."],["Seitheben mit Kurzhanteln","Schulter","3","12–15","1–2 Min.","Kontrolliert, ohne Schwung."],["Hängendes Beinheben","Bauch","3","10–15","1–2 Min.","Becken einrollen."]]),
+    d("Ganzkörper B",[["Rumänisches Kreuzheben","Hamstrings","3","8–10","2–3 Min.","Hüfte nach hinten, Rücken lang."],["Schulterdrücken mit Kurzhanteln","Schulter","3","8–10","2 Min.","Rumpf fest."],["Latzug breit","Lat","3","10–12","2 Min.","Zur oberen Brust ziehen."],["Beinstrecken","Quadrizeps","3","10–12","1–2 Min.","Oben kurz halten."],["Bizeps-Curls mit Kurzhanteln","Bizeps","3","10–12","1–2 Min.","Unten voll strecken."]]),
+    d("Ganzkörper C",[["Schrägbankdrücken mit Kurzhanteln","Brust","3","8–10","2 Min.","Hanteln tief absenken."],["Klimmzüge","Lat","3","6–10","2–3 Min.","Unten voll hängen."],["Wadenheben stehend","Waden","4","10–12","1–2 Min.","Unten dehnen, oben halten."],["Trizepsdrücken am Kabel","Trizeps","3","10–12","1–2 Min.","Ellbogen am Körper."],["Face Pulls","Trapez","3","15","1–2 Min.","Leichtes Gewicht, sauber ziehen."]])]},
+   {id:"b-ul4",name:"Upper/Lower, 4 Tage",b:1,plan:[dd("Upper A"),dd("Lower A"),dd("Upper B"),dd("Lower B")]},
+   {id:"b-ul6",name:"Upper/Lower, 6 Tage",b:1,plan:[dd("Upper A"),dd("Lower A"),dd("Upper B"),dd("Lower B"),dd("Upper C"),dd("Lower C")]}]
+}
+function tplAll(){return tplBuiltin().concat((S&&S.templates)||[])}
+function tplInfo(t){var n=0;t.plan.forEach(function(x){n+=(x.ex||[]).length});return t.plan.length+" Tage · "+n+" Übungen"}
+function tplState(id){var t=tplAll().filter(function(x){return x.id===id})[0];return t?cloneState({plan:t.plan}):cloneState(S)}
+function tplSave(name,plan){if(!S.templates)S.templates=[];S.templates.push({id:uid(),name:name,ts:Date.now(),plan:JSON.parse(JSON.stringify(plan))});persist()}
+function tplCard(){
+  var card=h("div",{class:"kc"});
+  card.appendChild(h("h3",{text:"Planvorlagen"}));
+  card.appendChild(h("p",{class:"sub",text:"Fertige Pläne für neue Kunden. Beim Anlegen eines Kunden wählst du eine Vorlage. Eigene Vorlagen speicherst du hier."}));
+  tplAll().forEach(function(t){
+    var del=t.b?null:h("button",{class:"btn sm dng",type:"button",text:"Löschen",onclick:function(){
+      if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Wirklich? Nochmal tippen";return}
+      S.templates=S.templates.filter(function(x){return x.id!==t.id});persist();render()}});
+    card.appendChild(h("div",{class:"trow"},[h("div",{class:"tnm"},[h("b",{text:t.name}),h("small",{text:tplInfo(t)+(t.b?" · Starter":"")})]),del]))});
+  var inp=h("input",{type:"text",placeholder:"Name für eine neue Vorlage","aria-label":"Name der Vorlage"});card.appendChild(inp);
+  var m=h("div",{class:"msg2",role:"status"});
+  card.appendChild(h("div",{class:"row"},[h("button",{class:"btn",type:"button",text:"Meinen Plan als Vorlage speichern",onclick:function(){
+    var n=inp.value.trim();if(!n){inp.focus();m.textContent="Gib der Vorlage zuerst einen Namen.";return}
+    tplSave(n,S.plan);render()}})]));
+  card.appendChild(m);return card}
+function tplApply(c){
+  var box=h("div",{class:"tapply"});
+  box.appendChild(h("b",{text:"Vorlagen"}));
+  var sel=h("select",{"aria-label":"Vorlage wählen"});sel.appendChild(h("option",{value:"",text:"Vorlage wählen …"}));
+  tplAll().forEach(function(t){sel.appendChild(h("option",{value:t.id,text:t.name+" ("+tplInfo(t)+")"}))});
+  box.appendChild(sel);
+  var m=h("div",{class:"msg2",role:"status"});
+  var rb=h("button",{class:"btn",type:"button",text:"Plan durch Vorlage ersetzen",onclick:function(){
+    if(!sel.value){m.textContent="Wähle zuerst eine Vorlage.";return}
+    if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Wirklich ersetzen? Nochmal tippen";m.textContent="Der bisherige Plan wird ersetzt. Der Fortschritt des Kunden bleibt gespeichert, wird bei den neuen Übungen aber nicht mehr angezeigt.";return}
+    c.st=tplState(sel.value);persist();render();window.scrollTo(0,0)}});
+  var nm=h("input",{type:"text",placeholder:"Name, um diesen Plan als Vorlage zu speichern","aria-label":"Name der Vorlage"});
+  var sv=h("button",{class:"btn",type:"button",text:"Diesen Plan als Vorlage speichern",onclick:function(){
+    var n=nm.value.trim();if(!n){nm.focus();m.textContent="Gib der Vorlage zuerst einen Namen.";return}
+    tplSave(n,c.st.plan);nm.value="";m.textContent="Vorlage „"+n+"“ gespeichert."}});
+  box.appendChild(h("div",{class:"row"},[rb]));box.appendChild(nm);box.appendChild(h("div",{class:"row"},[sv]));box.appendChild(m);return box}
 function renderKund(){
   var el=document.getElementById("kund");el.innerHTML="";
   if(!S.clients)S.clients=[];
@@ -1877,4 +1923,4 @@ function celebrate(name){
 }
 </script>
 
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+<style id="xt">.trow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem 0;border-top:1px solid var(--line)}.trow:first-of-type{border-top:0}.tnm{min-width:0}.tnm b{display:block}.tnm small{color:var(--muted);font-size:.8rem}.tapply{margin-top:.9rem;border-top:1px dashed var(--line);padding-top:.8rem;display:grid;gap:.5rem}.kc select{width:100%;min-height:2.75rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.5rem .7rem}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
