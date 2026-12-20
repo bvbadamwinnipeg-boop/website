@@ -917,6 +917,7 @@ function viewEx(d,x){
   var eh=exHead(x);if(eh)sets.appendChild(eh);
   if(x.note)sets.appendChild(h("p",{class:"note",text:x.note}));
   if(x.how||DESC[x.name]){var dt=h("details",{class:"how"},[h("summary",{text:"So geht’s"}),h("p",{text:x.how||DESC[x.name]})]);sets.appendChild(dt)}
+  if(ERRX[x.name])sets.appendChild(h("details",{class:"how"},[h("summary",{text:"Häufige Fehler"}),h("p",{text:ERRX[x.name]})]));
   if(x.vid&&/^https:\/\//.test(x.vid))sets.appendChild(h("a",{class:"btn vidl",href:x.vid,target:"_blank",rel:"noopener noreferrer",text:"▶ Video ansehen"}));
   var ll=lastWeekSets(x);
   var lwl=lastWeekLog(x);
@@ -1165,7 +1166,8 @@ function ringSvg(p){
 }
 function pn(title,sub){var d=h("div",{class:"pn"});d.appendChild(h("h3",{text:title}));if(sub)d.appendChild(h("p",{class:"sub",text:sub}));return d}
 function svgBox(html){var d=document.createElement("div");d.innerHTML=html;return d}
-function renderProg(){
+function renderProg(){renderProg0();try{bodyCard(document.getElementById("prog"))}catch(e){}}
+function renderProg0(){
   var el=document.getElementById("prog");el.innerHTML="";
   var ref=S.week,cur=wkStats(ref),any=false;
   for(var w=1;w<=ref;w++){var q=wkStats(w);if(q.done||q.vol){any=true;break}}
@@ -1373,6 +1375,140 @@ function tplApply(c){
     var n=nm.value.trim();if(!n){nm.focus();m.textContent="Gib der Vorlage zuerst einen Namen.";return}
     tplSave(n,c.st.plan);nm.value="";m.textContent="Vorlage „"+n+"“ gespeichert."}});
   box.appendChild(h("div",{class:"row"},[rb]));box.appendChild(nm);box.appendChild(h("div",{class:"row"},[sv]));box.appendChild(m);return box}
+function rptData(c,n){
+  var ws=Object.keys(c.reports||{}).map(Number).sort(function(a,b){return a-b}).slice(-n),rows=[],T={td:0,tt:0,sd:0,sp:0,v:0},best={},notes=[];
+  ws.forEach(function(w){var r=c.reports[w];rows.push(r);T.td+=r.td||0;T.tt+=r.tt||0;T.sd+=r.sd||0;T.sp+=r.sp||0;T.v+=r.v||0;
+    (r.ex||[]).forEach(function(x){
+      if(x.k>0){var b=best[x.n]||(best[x.n]={a:null,b:null});var e={w:w,k:x.k,r:x.r};if(!b.a)b.a=e;b.b=e}
+      if(x.nt)notes.push({w:w,ex:x.n,t:x.nt})})});
+  var gains=Object.keys(best).map(function(k){var b=best[k];return {n:k,a:b.a,b:b.b,d:b.b.k-b.a.k}}).filter(function(g){return g.a.w!==g.b.w}).sort(function(a,b){return b.d-a.d});
+  return {ws:ws,rows:rows,T:T,gains:gains,notes:notes}}
+function rptKg(k){return String(Math.round(k*10)/10).replace(".",",")}
+function rptVol(v){return v>=1000?(Math.round(v/100)/10).toString().replace(".",",")+" t":Math.round(v)+" kg"}
+function rptPer(d){return d.ws.length?"Woche "+d.ws[0]+(d.ws.length>1?" bis "+d.ws[d.ws.length-1]:""):"noch keine Daten"}
+function rptText(c,n,cm){
+  var d=rptData(c,n),L=["Trainingsbericht für "+c.name,rptPer(d)+(c.goal?" · Ziel: "+c.goal:""),""];
+  if(!d.ws.length){L.push("Es gibt noch keine Trainingseinträge.");return L.join("\n")}
+  L.push("Trainings: "+d.T.td+" von "+d.T.tt,"Sätze: "+d.T.sd+" von "+d.T.sp,"Gesamtvolumen: "+rptVol(d.T.v));
+  if(cm)L.push("","Mein Kommentar: "+cm);
+  if(d.gains.length){L.push("","Fortschritte:");d.gains.slice(0,6).forEach(function(g){L.push("• "+g.n+": "+rptKg(g.a.k)+" kg → "+rptKg(g.b.k)+" kg"+(g.d>0?" (+"+rptKg(g.d)+")":""))})}
+  L.push("","AKH Bodylab · Adam Hanebaum");return L.join("\n")}
+function rptEl(c,n,cm){
+  var d=rptData(c,n),el=h("div",{class:"rpage"});
+  el.appendChild(h("div",{class:"rbrand"},[h("b",{text:"AKH BODYLAB"}),h("span",{text:"Trainingsbericht"})]));
+  el.appendChild(h("h1",{text:c.name}));
+  el.appendChild(h("p",{class:"rsub",text:rptPer(d)+" · erstellt am "+new Date().toLocaleDateString("de-DE")+(c.goal?" · Ziel: "+c.goal:"")}));
+  if(!d.ws.length){el.appendChild(h("p",{text:"Es gibt noch keine Trainingseinträge. Sobald dein Kunde trainiert hat, erscheint hier der Bericht."}));return el}
+  var k=h("div",{class:"rk"});
+  [[d.T.td+" / "+d.T.tt,"Trainings"],[d.T.sd+" / "+d.T.sp,"Sätze"],[rptVol(d.T.v),"Gesamtvolumen"]].forEach(function(x){k.appendChild(h("div",null,[h("b",{text:x[0]}),h("span",{text:x[1]})]))});
+  el.appendChild(k);
+  if(cm)el.appendChild(h("div",{class:"rcm"},[h("b",{text:"Mein Kommentar"}),h("p",{text:cm})]));
+  var tb=h("table",{class:"rt"});tb.appendChild(h("tr",null,[h("th",{text:"Woche"}),h("th",{text:"Trainings"}),h("th",{text:"Sätze"}),h("th",{text:"Volumen"})]));
+  d.rows.forEach(function(r){tb.appendChild(h("tr",null,[h("td",{text:String(r.w)}),h("td",{text:r.td+" / "+r.tt}),h("td",{text:r.sd+" / "+r.sp}),h("td",{text:rptVol(r.v)})]))});
+  el.appendChild(h("h2",{text:"Verlauf pro Woche"}));el.appendChild(tb);
+  el.appendChild(h("h2",{text:"Fortschritte"}));
+  if(!d.gains.length)el.appendChild(h("p",{class:"rsub",text:"Für Vergleiche braucht es Gewichte aus mindestens zwei Wochen."}));
+  d.gains.slice(0,8).forEach(function(g){el.appendChild(h("div",{class:"rg"},[h("span",{text:g.n}),h("b",{text:rptKg(g.a.k)+" → "+rptKg(g.b.k)+" kg"+(g.d>0?"  (+"+rptKg(g.d)+")":g.d<0?"  ("+rptKg(g.d)+")":"")})]))});
+  if(d.notes.length){el.appendChild(h("h2",{text:"Anmerkungen aus dem Training"}));d.notes.slice(-6).forEach(function(x){el.appendChild(h("p",{class:"rn",text:"Woche "+x.w+" · "+x.ex+": „"+x.t+"“"}))})}
+  el.appendChild(h("div",{class:"rfoot",text:"AKH Bodylab · Adam Hanebaum · Immenstelle 17, 23879 Mölln · Akh.bodylab@gmail.com · @akh.bodylab"}));
+  return el}
+function rptOpen(c){
+  var old=document.getElementById("rpt");if(old)old.remove();
+  var ov=h("div",{id:"rpt",class:"rpt"}),bar=h("div",{class:"rbar"});
+  var sel=h("select",{"aria-label":"Zeitraum"});[[4,"Letzte 4 Wochen"],[8,"Letzte 8 Wochen"],[12,"Letzte 12 Wochen"]].forEach(function(o){sel.appendChild(h("option",{value:String(o[0]),text:o[1]}))});
+  var ta=h("textarea",{"aria-label":"Kommentar",placeholder:"Dein Kommentar zum Bericht (optional)",maxlength:"600"});
+  var host=h("div",{class:"rhost"}),m=h("div",{class:"msg2",role:"status"});
+  function draw(){host.innerHTML="";host.appendChild(rptEl(c,parseInt(sel.value,10),ta.value.trim()))}
+  sel.onchange=draw;ta.oninput=draw;
+  bar.appendChild(h("div",{class:"rrow"},[sel,h("button",{class:"btn pri",type:"button",text:"Drucken / PDF",onclick:function(){window.print()}}),h("button",{class:"btn",type:"button",text:"Text kopieren",onclick:function(){
+    var t=rptText(c,parseInt(sel.value,10),ta.value.trim());
+    try{navigator.clipboard.writeText(t).then(function(){m.textContent="Kopiert."},function(){m.textContent="Kopieren nicht möglich."})}catch(e){m.textContent="Kopieren nicht möglich."}}}),h("button",{class:"btn",type:"button",text:"Schließen",onclick:function(){ov.remove();document.body.classList.remove("rptopen")}})]));
+  bar.appendChild(ta);bar.appendChild(m);
+  bar.appendChild(h("p",{class:"sub",text:"Tipp: Bei „Drucken / PDF“ wählst du als Drucker „Als PDF speichern“."}));
+  ov.appendChild(bar);ov.appendChild(host);document.body.appendChild(ov);document.body.classList.add("rptopen");draw();ov.scrollTop=0}
+var BM=[["kg","Gewicht","kg"],["ta","Taille","cm"],["br","Brust","cm"],["ar","Oberarm","cm"],["be","Oberschenkel","cm"]],bmSel="kg";
+function bodyDay(ts){var d=new Date(ts);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function bodyNum(v){var n=parseFloat(String(v||"").replace(",","."));return isFinite(n)&&n>0&&n<1000?Math.round(n*10)/10:null}
+function bodyFmt(ts){var d=new Date(ts);return p2(d.getDate())+"."+p2(d.getMonth()+1)+"."}
+function bodyBlock(list,rerender){
+  var box=h("div",{class:"bblk"});
+  var have=BM.filter(function(m){return list.some(function(e){return e[m[0]]!=null})});
+  if(!have.length){box.appendChild(h("p",{class:"sub",text:"Noch keine Werte eingetragen."}));return box}
+  if(!have.some(function(m){return m[0]===bmSel}))bmSel=have[0][0];
+  var seg=h("div",{class:"seg2"});
+  have.forEach(function(m){seg.appendChild(h("button",{type:"button",class:"btn"+(m[0]===bmSel?" on":""),text:m[1],onclick:function(){bmSel=m[0];rerender()}}))});
+  box.appendChild(seg);
+  var mm=BM.filter(function(m){return m[0]===bmSel})[0],pts=list.filter(function(e){return e[bmSel]!=null}).slice(-12);
+  if(pts.length>=2)box.appendChild(svgBox(lineSvg(pts.map(function(e){return e[bmSel]}),pts.map(function(e){return bodyFmt(e.ts)}),mm[2])));
+  else box.appendChild(h("p",{class:"sub",text:"Mit einem zweiten Wert siehst du hier den Verlauf."}));
+  var a=pts[0][bmSel],b=pts[pts.length-1][bmSel],d=Math.round((b-a)*10)/10;
+  var k=h("div",{class:"kpis"});
+  [[String(b).replace(".",",")+" "+mm[2],"Aktuell"],[String(a).replace(".",",")+" "+mm[2],"Erster Wert"],[(d>0?"+":"")+String(d).replace(".",",")+" "+mm[2],"Veränderung"]].forEach(function(x){k.appendChild(h("div",{class:"kpi"},[h("b",{text:x[0]}),h("span",{text:x[1]})]))});
+  box.appendChild(k);return box}
+function bodyCard(el){
+  if(cli)return;
+  var card=h("div",{class:"pn"});
+  card.appendChild(h("h3",{text:"Körperwerte"}));
+  card.appendChild(h("p",{class:"sub",text:"Trag ein, wann du magst, zum Beispiel einmal pro Woche morgens. Alle Felder sind freiwillig."}));
+  var f=h("div",{class:"bform"}),ins={};
+  BM.forEach(function(m){var i=h("input",{type:"text",inputmode:"decimal",autocomplete:"off","aria-label":m[1]+" in "+m[2],placeholder:m[1]+" ("+m[2]+")"});ins[m[0]]=i;f.appendChild(i)});
+  card.appendChild(f);
+  var msg=h("div",{class:"msg2",role:"status"});
+  card.appendChild(h("div",{class:"row"},[h("button",{class:"btn pri",type:"button",text:"Eintragen",onclick:function(){
+    var e={ts:Date.now()},any=false;BM.forEach(function(m){var v=bodyNum(ins[m[0]].value);if(v!=null){e[m[0]]=v;any=true}});
+    if(!any){msg.textContent="Trag mindestens einen Wert ein.";return}
+    if(!S.body)S.body=[];var last=S.body[S.body.length-1];
+    if(last&&bodyDay(last.ts)===bodyDay(e.ts)){BM.forEach(function(m){if(e[m[0]]!=null)last[m[0]]=e[m[0]]});last.ts=e.ts}else S.body.push(e);
+    S.body=S.body.slice(-120);persist();render();showToast("Eingetragen")}})]));
+  card.appendChild(msg);
+  var list=S.body||[];
+  card.appendChild(bodyBlock(list,function(){render()}));
+  list.slice(-5).reverse().forEach(function(e){
+    var txt=BM.filter(function(m){return e[m[0]]!=null}).map(function(m){return m[1]+" "+String(e[m[0]]).replace(".",",")+" "+m[2]}).join(" · ");
+    card.appendChild(h("div",{class:"bl"},[h("span",{},[h("small",{text:bodyFmt(e.ts)+" "}),document.createTextNode(txt)]),h("button",{type:"button",class:"btn sm",text:"✕","aria-label":"Eintrag löschen",onclick:function(){withUndo("Eintrag gelöscht",function(){S.body=S.body.filter(function(x){return x!==e})})}})]))});
+  el.appendChild(card)}
+function bodyRO(c){
+  if(!(c.body&&c.body.length))return null;
+  var card=h("div",{class:"pn"});
+  card.appendChild(h("h3",{text:"Körperwerte von "+c.name}));
+  card.appendChild(h("p",{class:"sub",text:"Eingetragen von deinem Kunden. Zuletzt am "+bodyFmt(c.body[c.body.length-1].ts)}));
+  card.appendChild(bodyBlock(c.body,function(){render()}));return card}
+function pkRem(c){var u=parseInt(c.units,10);if(!(u>0))return null;return u-(parseInt(c.used,10)||0)}
+function pkDays(c){if(!c.pend)return null;var e=new Date(c.pend+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);return isNaN(e.getTime())?null:Math.round((e-n)/864e5)}
+function pkWarn(c){var r=pkRem(c),d=pkDays(c);return (r!=null&&r<=2)||(d!=null&&d<=14)}
+function pkText(c){var r=pkRem(c),d=pkDays(c),t=[];
+  if(r!=null)t.push(r<=0?"Alle Einheiten verbraucht":"Noch "+r+(r===1?" Einheit":" Einheiten")+" von "+c.units);
+  if(d!=null)t.push(d<0?"Paket seit "+(-d)+(d===-1?" Tag":" Tagen")+" abgelaufen":d===0?"Paket endet heute":"Paket endet in "+d+(d===1?" Tag":" Tagen"));
+  return t}
+function pkTags(c,tags){var r=pkRem(c);pkText(c).forEach(function(t){tags.appendChild(ktag(t,pkWarn(c)?"gold":"mute"))})}
+function pkEdit(c){
+  var box=h("div",{class:"pkbox"}),st=h("div",{class:"pkst"});
+  function upd(){var t=pkText(c);st.textContent=t.length?t.join(" · "):"Trag Einheiten oder ein Enddatum ein, dann behältst du das Paket im Blick.";st.className="pkst"+(pkWarn(c)?" warn":"")}
+  var un=h("input",{type:"number",min:"0",max:"500",inputmode:"numeric",value:c.units!=null?String(c.units):"","aria-label":"Einheiten im Paket",placeholder:"z. B. 10"});
+  un.oninput=function(){c.units=un.value===""?"":Math.max(0,parseInt(un.value,10)||0);persist();upd()};
+  var us=h("input",{type:"number",min:"0",max:"500",inputmode:"numeric",value:String(parseInt(c.used,10)||0),"aria-label":"Einheiten genutzt"});
+  us.oninput=function(){c.used=Math.max(0,parseInt(us.value,10)||0);persist();upd()};
+  var mi=h("button",{type:"button",class:"btn sm",text:"−","aria-label":"Eine Einheit zurück",onclick:function(){c.used=Math.max(0,(parseInt(c.used,10)||0)-1);us.value=String(c.used);persist();upd()}});
+  var pl=h("button",{type:"button",class:"btn sm pri",text:"+1 gehalten","aria-label":"Eine Einheit gehalten",onclick:function(){c.used=(parseInt(c.used,10)||0)+1;us.value=String(c.used);persist();upd()}});
+  var pe=h("input",{type:"date",value:c.pend||"","aria-label":"Paket endet am"});pe.onchange=function(){c.pend=pe.value;persist();upd()};
+  box.appendChild(h("div",{class:"two"},[fld("Einheiten im Paket",un),fld("Davon gehalten",us)]));
+  box.appendChild(h("div",{class:"row"},[mi,pl]));
+  box.appendChild(fld("Paket endet am",pe));box.appendChild(st);upd();return box}
+function nextCard(cl){
+  var now=Date.now(),it=[];
+  cl.forEach(function(c){var t=apptTs(c.appt);if(!isNaN(t)&&t>=now-36e5&&t<=now+14*864e5)it.push({k:"a",t:t,c:c});
+    if(pkWarn(c))it.push({k:"p",t:now+1e9,c:c})});
+  if(!it.length)return null;
+  it.sort(function(a,b){return a.t-b.t});
+  var card=h("div",{class:"kc"});card.appendChild(h("h3",{text:"Als Nächstes"}));
+  card.appendChild(h("p",{class:"sub",text:"Termine der nächsten 14 Tage und Pakete, die bald enden."}));
+  it.slice(0,8).forEach(function(x){var c=x.c;
+    if(x.k==="a"){
+      var b=h("button",{type:"button",class:"btn sm",text:"Gehalten ✓",onclick:function(){withUndo("Einheit bei "+c.name+" abgehakt",function(){if(pkRem(c)!=null)c.used=(parseInt(c.used,10)||0)+1;c.appt=""})}});
+      card.appendChild(h("div",{class:"trow"},[h("div",{class:"tnm"},[h("b",{text:c.name}),h("small",{text:"Termin "+fmtAppt(c.appt)+(pkRem(c)!=null?" · "+pkText(c)[0]:"")})]),b]))}
+    else card.appendChild(h("div",{class:"trow"},[h("div",{class:"tnm"},[h("b",{text:c.name}),h("small",{class:"warnt",text:pkText(c).join(" · ")})]),h("button",{type:"button",class:"btn sm",text:"Öffnen",onclick:function(){kv=c.id;render();window.scrollTo(0,0)}})]))});
+  return card}
+var ERRX={"Flachbankdrücken mit Langhantel": "Gesäß hebt ab, Stange springt von der Brust, Ellbogen zu weit außen (90°), Handgelenke abgeknickt.", "Schrägbankdrücken mit Kurzhanteln": "Bank zu steil (Schulter übernimmt), Hanteln kippen nach vorn, Schulterblätter lösen sich von der Bank.", "Flachbankdrücken mit Kurzhanteln": "Hanteln zu schnell abgesenkt, Ellbogen zu weit außen, oben die Schultern nach vorn gezogen.", "Schrägbankdrücken mit Langhantel": "Bank zu steil, Stange zu tief oder zu hoch auf der Brust, Gesäß hebt ab.", "Brustpresse an der Maschine": "Sitz zu tief oder zu hoch, Schultern nach vorn gerollt, Gewicht mit Schwung gedrückt.", "Fliegende am Kabel": "Arme zu stark gebeugt (wird zum Drücken), Rumpf pendelt, Schultern ziehen nach vorn.", "Butterfly an der Maschine": "Mit Schwung gearbeitet, Schultern hochgezogen, Bewegung hinten zu weit über die Dehnung hinaus.", "Dips": "Zu tief mit schmerzender Schulter, Schultern hochgezogen, Beine pendeln, halbe Wiederholungen.", "Liegestütze": "Hüfte hängt durch oder ragt hoch, Ellbogen weit abgespreizt, Kopf nach vorn, nicht tief genug.", "Klimmzüge": "Mit Schwung gezogen, Schultern oben bei den Ohren, unten nicht ganz gestreckt, Kinn vorgestreckt.", "Latzug breit": "Zu weit nach hinten gelehnt, Stange hinter den Nacken, Zug aus den Armen statt aus dem Rücken.", "Latzug eng": "Rumpf schwingt mit, Schultern hochgezogen, Griff zu eng für das Handgelenk.", "Einarmiges Kurzhantelrudern": "Oberkörper dreht auf, Hantel wird mit Schwung gezogen, Rücken rund.", "Rudern am Kabel eng": "Mit dem Rumpf vor- und zurückgeschaukelt, Schultern nach vorn, Rücken rund.", "Langhantelrudern": "Rücken rund, Oberkörper richtet sich beim Ziehen auf, zu schwer gewählt.", "T-Bar-Rudern": "Rücken rund, Gewicht mit dem Kreuz hochgerissen, Hals überstreckt.", "Rudern an der Maschine": "Brust löst sich vom Polster, Schultern hochgezogen, Bewegung zu kurz.", "Straight-Arm-Pulldown": "Arme werden gebeugt, Hohlkreuz, Gewicht zu schwer und mit Schwung.", "Hyperextensions": "Oben ins Hohlkreuz überstreckt, mit Schwung, Kopf in den Nacken.", "Langhantel-Shrugs": "Schultern kreisen statt nur hoch zu gehen, Arme beugen sich, Kopf ragt nach vorn.", "Schulterheben mit Kurzhanteln": "Schultern kreisen, Gewicht zu schwer und nur kurze Bewegung, Kopf nach vorn.", "Schulterheben an der Maschine": "Schultern kreisen, Arme beugen sich, halbe Bewegung.", "Face Pulls": "Zu schwer und mit dem Rücken gezogen, Ellbogen zu tief, Schultern hochgezogen.", "Aufrechtes Rudern": "Griff zu eng, Ellbogen weit über Schulterhöhe (Schulterengpass), mit Schwung.", "Farmer’s Walk": "Oberkörper kippt zur Seite, Schultern hochgezogen, zu kleine, hastige Schritte.", "Schulterdrücken mit Kurzhanteln": "Hohlkreuz, Ellbogen zu weit nach hinten, Hanteln fallen nach vorn, Schwung aus den Beinen.", "Schulterdrücken mit Langhantel": "Hohlkreuz, Kopf weicht nicht aus, Stange startet zu weit vorn.", "Schulterdrücken an der Maschine": "Sitz falsch eingestellt, Rücken löst sich von der Lehne, Schultern hochgezogen.", "Seitheben mit Kurzhanteln": "Zu schwer und mit Schwung, Hände höher als Ellbogen, Schultern hochgezogen.", "Seitheben am Kabel": "Rumpf lehnt zur Seite, Zug aus dem Arm, Schultern hochgezogen.", "Reverse Flys": "Rücken rund, mit Schwung, Arme zu stark gebeugt, Schulterblätter gehen nicht mit.", "Frontheben": "Mit Schwung aus dem Rücken, Hohlkreuz, Arme höher als Schulterhöhe.", "Arnold Press": "Zu schnell gedreht, Hohlkreuz, Ellbogen fallen nach hinten.", "Bizeps-Curls mit Kurzhanteln": "Ellbogen wandern nach vorn, Oberkörper pendelt, Handgelenke abgeknickt.", "Langhantel-Curls": "Hüfte schwingt mit, Ellbogen wandern nach vorn, Hohlkreuz.", "SZ-Stangen-Curls": "Schwung aus der Hüfte, Ellbogen nach vorn, oben nicht ganz kontrolliert.", "Hammer-Curls": "Ellbogen driften nach vorn, Schultern ziehen mit, Gewicht wird hochgeschleudert.", "Schrägbank-Curls": "Schultern rollen nach vorn, Ellbogen wandern nach vorn, Bank zu steil oder flach.", "Preacher Curls": "Unten nicht ganz gestreckt aus Angst, Po hebt ab, Gewicht fällt unten durch.", "Kabel-Curls": "Ellbogen vor dem Körper, Rumpf lehnt zurück, Zug mit Schwung.", "Konzentrationscurls": "Oberkörper dreht mit, Ellbogen nicht gegen das Bein abgestützt, zu schnell.", "Trizepsdrücken am Kabel": "Ellbogen pendeln, Oberkörper drückt mit, Handgelenke abgeknickt.", "Überkopf-Trizepsstrecken am Kabel": "Hohlkreuz, Ellbogen weit abgespreizt, Oberkörper kippt nach vorn.", "Skullcrushers": "Ellbogen weit auseinander, Stange wandert zur Stirn statt dahinter, Schwung.", "Enges Bankdrücken": "Griff zu eng (Handgelenke), Ellbogen weit außen, Gesäß hebt ab.", "French Press mit Kurzhantel": "Ellbogen weichen aus, Hohlkreuz, Kopf nach vorn.", "Trizeps-Kickbacks": "Ellbogen hängt nach unten, Schwung statt Streckung, Rücken rund.", "Dips am Barren": "Zu tief mit schmerzender Schulter, Beine pendeln, Ellbogen weit abgespreizt.", "Kniebeuge": "Knie fallen nach innen, Fersen heben ab, Rücken rund (Butt Wink), Brust fällt nach vorn.", "Frontkniebeuge": "Ellbogen sinken ab, Rücken rund, Fersen heben ab, Knie fallen nach innen.", "Beinpresse": "Gesäß hebt ab (Rücken rund), Knie fallen nach innen, Knie im Endpunkt durchgedrückt.", "Hackenschmidt-Kniebeuge": "Fersen heben ab, Knie fallen nach innen, Rücken löst sich vom Polster.", "Beinstrecken": "Mit Schwung gestreckt, Po hebt ab, oben hart durchgedrückt.", "Bulgarische Kniebeuge": "Standbein zu nah an der Bank, Knie fällt nach innen, Oberkörper kippt weit vor.", "Ausfallschritte": "Schritt zu kurz, Knie fällt nach innen, Oberkörper kippt vor, Rumpf wackelt.", "Goblet Squat": "Fersen heben ab, Knie nach innen, Ellbogen berühren die Knie nicht (Haltung kippt).", "Step-ups": "Mit dem hinteren Bein abgedrückt, Knie nach innen, Oberkörper kippt weit vor.", "Rumänisches Kreuzheben": "Rücken rund, Stange weg vom Körper, Knie zu stark gebeugt (wird zur Kniebeuge).", "Beinbeuger liegend": "Hüfte hebt ab, mit Schwung, zu schwer und kurze Bewegung.", "Beinbeuger sitzend": "Oberkörper kippt vor, mit Schwung, Polster falsch eingestellt.", "Kreuzheben": "Rücken rund, Stange zu weit vom Körper, Hüfte steigt zuerst, Kopf in den Nacken.", "Good Mornings": "Rücken rund, Knie zu stark gebeugt, zu schwer gewählt.", "Nordic Curls": "Hüfte knickt ein, Fall ohne Kontrolle, Rücken hohl.", "Rumänisches Kreuzheben mit Kurzhanteln": "Rücken rund, Hanteln weg vom Körper, Knie zu stark gebeugt.", "Wadenheben stehend": "Zu schnell und mit Schwung, Knie beugen sich, unten nicht tief, oben nicht ganz hoch.", "Wadenheben sitzend": "Mit Schwung, halbe Bewegung, unten nicht gedehnt.", "Wadenheben an der Beinpresse": "Knie durchgedrückt (Gefahr), mit Schwung, halbe Bewegung.", "Einbeiniges Wadenheben": "Wackeln durch fehlenden Halt, halbe Bewegung, zu schnell.", "Hängendes Beinheben": "Schwung aus dem Körper, Hohlkreuz, nur die Hüftbeuger arbeiten, Becken kippt nicht.", "Cable Crunch": "Zug aus den Hüften statt aus dem Bauch, Rücken bleibt gerade, zu schwer.", "Bauchroller": "Hohlkreuz, Po hoch gestreckt, zu weit gerollt, Arme ziehen statt der Bauch.", "Plank": "Hüfte hängt durch oder ragt hoch, Kopf hängt, Atem angehalten.", "Seitstütz": "Hüfte sackt ab, Körper dreht nach vorn, Schulter nicht über dem Ellbogen.", "Dead Bug": "Hohlkreuz beim Strecken, zu schnell, Arme und Beine werden zu weit gesenkt.", "Crunches": "Am Nacken gezogen, mit Schwung, Oberkörper kommt nicht eingerollt hoch.", "Russian Twists": "Nur die Arme schwingen, Rücken rund, zu schnell.", "Pallof Press": "Rumpf dreht mit, Hüfte kippt, Schultern hochgezogen.", "Hip Thrust": "Hohlkreuz oben, Füße zu weit/zu nah, Kinn steigt hoch, nicht ganz gestreckt.", "Glute Bridge": "Hohlkreuz, Knie fallen nach innen, Ansatz aus dem Rücken statt aus dem Gesäß.", "Kabel-Kickbacks": "Becken dreht auf, Hohlkreuz, Schwung statt Streckung.", "Abduktoren-Maschine": "Mit Schwung, Oberkörper pendelt, halbe Bewegung.", "Sumo-Kreuzheben": "Rücken rund, Knie fallen nach innen, Hüfte steigt zuerst.", "Handgelenk-Curls": "Zu schwer mit Schwung, Unterarm hebt von der Auflage ab, halbe Bewegung.", "Reverse Curls": "Handgelenke knicken ab, Ellbogen wandern nach vorn, Schwung aus der Hüfte.", "Farmer’s Walk mit Kurzhanteln": "Oberkörper kippt zur Seite, Schultern hochgezogen, zu hastig.", "Außenrotation am Kabel (Ellbogen am Körper)": "Ellbogen löst sich vom Körper, Rumpf dreht mit, zu schwer.", "Innenrotation am Kabel (Ellbogen am Körper)": "Ellbogen löst sich vom Körper, Rumpf dreht mit, zu schwer.", "Außenrotation am Kabel 90/90": "Ellbogen sinkt unter Schulterhöhe, Schwung, Rumpf lehnt zurück.", "Innenrotation am Kabel 90/90": "Ellbogen sinkt unter Schulterhöhe, Schwung, Rumpf lehnt zurück.", "Face Pull mit Außenrotation": "Zu schwer, Ellbogen fallen ab, Kopf schiebt nach vorn.", "Kabel-Y-Raise": "Hohlkreuz, Schultern hochgezogen, zu schwer, Schwung."};
 function renderKund(){
   var el=document.getElementById("kund");el.innerHTML="";
   if(!S.clients)S.clients=[];
@@ -1923,4 +2059,25 @@ function celebrate(name){
 }
 </script>
 
-<style id="xt">.trow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem 0;border-top:1px solid var(--line)}.trow:first-of-type{border-top:0}.tnm{min-width:0}.tnm b{display:block}.tnm small{color:var(--muted);font-size:.8rem}.tapply{margin-top:.9rem;border-top:1px dashed var(--line);padding-top:.8rem;display:grid;gap:.5rem}.kc select{width:100%;min-height:2.75rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.5rem .7rem}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+<style id="xt">.trow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem 0;border-top:1px solid var(--line)}.trow:first-of-type{border-top:0}.tnm{min-width:0}.tnm b{display:block}.tnm small{color:var(--muted);font-size:.8rem}.tapply{margin-top:.9rem;border-top:1px dashed var(--line);padding-top:.8rem;display:grid;gap:.5rem}.kc select{width:100%;min-height:2.75rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.5rem .7rem}
+.rpt{position:fixed;inset:0;z-index:80;background:#d9d9e0;overflow:auto;padding:12px max(12px,env(safe-area-inset-right,0px)) 40px max(12px,env(safe-area-inset-left,0px));color:#1a1a1f}
+.rbar{max-width:760px;margin:0 auto;background:#17171d;color:#f3f3f6;border-radius:14px;padding:.8rem;display:grid;gap:.6rem}
+.rbar .rrow{display:flex;gap:.45rem;flex-wrap:wrap}.rbar .rrow>*{flex:1 1 auto;min-width:0}
+.rbar select{background:#22222b;color:#f3f3f6;border:1px solid #3a3a46;border-radius:12px;padding:.5rem;min-height:2.5rem}
+.rbar textarea{width:100%;min-height:4rem;border:1px solid #3a3a46;background:#22222b;color:#f3f3f6;border-radius:12px;padding:.6rem;font:500 .9rem system-ui,sans-serif}
+.rbar .sub{margin:0;font-size:.8rem;color:#9a9aa8}
+.rpage{background:#fff;color:#1a1a1f;max-width:760px;margin:12px auto 0;padding:28px 26px;border-radius:10px;font-family:system-ui,-apple-system,sans-serif;line-height:1.45}
+.rpage h1{margin:.2rem 0 .1rem;font-size:1.9rem}.rpage h2{font-size:1.05rem;margin:1.4rem 0 .5rem;border-bottom:2px solid #6E1F2C;padding-bottom:.2rem}
+.rbrand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #6E1F2C;padding-bottom:.4rem}.rbrand b{letter-spacing:.14em;color:#6E1F2C}.rbrand span{color:#6b6b78;font-size:.85rem}
+.rsub{color:#555;font-size:.9rem;margin:.2rem 0 1rem}
+.rk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.8rem 0}.rk div{background:#f3eef0;border-radius:10px;padding:.7rem}.rk b{display:block;font-size:1.3rem;color:#6E1F2C}.rk span{font-size:.75rem;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.rcm{background:#fbf6e8;border-left:4px solid #d9a23a;border-radius:8px;padding:.6rem .8rem;margin:1rem 0}.rcm p{margin:.2rem 0 0;white-space:pre-wrap}
+.rt{width:100%;border-collapse:collapse;font-size:.92rem}.rt th{text-align:left;font-size:.75rem;color:#555;text-transform:uppercase;border-bottom:1px solid #ccc;padding:.3rem 0}.rt td{padding:.35rem 0;border-bottom:1px solid #eee}
+.rg{display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid #eee}.rg b{white-space:nowrap;color:#12807B}
+.rn{font-size:.9rem;margin:.3rem 0;color:#333}
+.rfoot{margin-top:1.6rem;padding-top:.6rem;border-top:1px solid #ccc;font-size:.75rem;color:#666}
+body.rptopen{overflow:hidden}
+@page{margin:16mm}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff!important;overflow:visible!important;padding:0!important}body>*:not(#rpt){display:none!important}.rpt{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}.rbar{display:none!important}.rpage{margin:0!important;max-width:none!important;padding:0!important;border-radius:0!important}}
+.bform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.5rem 0}.bform input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;min-width:0}.bl{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--line);font-size:.88rem}.bl small{color:var(--muted)}.bblk{margin-top:.6rem}
+.pkbox{display:grid;gap:.5rem;margin:.2rem 0 .6rem}.pkbox .row{margin-top:0}.pkst{font-size:.85rem;color:var(--muted)}.pkst.warn{color:#d9a23a;font-weight:600}.warnt{color:#d9a23a!important}.pkbox input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;width:100%;min-width:0}.ksum .kt:last-child:nth-child(odd){grid-column:1/-1}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
