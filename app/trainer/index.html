@@ -692,6 +692,7 @@ function ic(name,text,cls,fn,extra){
 }
 function setStatus(t){document.getElementById("status").textContent=t}
 function persist(){
+  try{tplSync()}catch(e){}
   try{localStorage.setItem(LS,JSON.stringify(own||S))}catch(e){}
   if(window.__sync)window.__sync.touch();
   clearTimeout(saveT);
@@ -1331,7 +1332,13 @@ function tplBuiltin(){
    {id:"b-ul4",name:"Upper/Lower, 4 Tage",b:1,plan:[dd("Upper A"),dd("Lower A"),dd("Upper B"),dd("Lower B")]},
    {id:"b-ul6",name:"Upper/Lower, 6 Tage",b:1,plan:[dd("Upper A"),dd("Lower A"),dd("Upper B"),dd("Lower B"),dd("Upper C"),dd("Lower C")]}]
 }
-function tplAll(){return tplBuiltin().concat((S&&S.templates)||[])}
+function tplAll(){var r=(own||S),ov=(r&&r.tplOv)||{};return tplBuiltin().map(function(t){var o=ov[t.id];return o?{id:t.id,name:t.name,b:1,mod:1,plan:o.plan}:t}).concat((r&&r.templates)||[])}
+function tplFind(id){return tplAll().filter(function(x){return x.id===id})[0]}
+function tplSync(){var e=window.__tplEd;if(!e||!own||!S)return;var pl=JSON.parse(JSON.stringify(S.plan));
+  if(e.b){if(!own.tplOv)own.tplOv={};own.tplOv[e.id]={id:e.id,ts:Date.now(),plan:pl}}
+  else{(own.templates||[]).forEach(function(t){if(t.id===e.id)t.plan=pl})}}
+function tplEnd(){tplSync();window.__tplEd=null}
+function tplEdit(t){tplEnd();var st=cloneState({plan:t.plan});own=S;cli="tpl:"+t.id;S=st;window.__tplEd={id:t.id,b:!!t.b,name:t.name};edit=true;view="t";render();window.scrollTo(0,0)}
 function tplInfo(t){var n=0;t.plan.forEach(function(x){n+=(x.ex||[]).length});return t.plan.length+" Tage · "+n+" Übungen"}
 function tplState(id){var t=tplAll().filter(function(x){return x.id===id})[0];return t?cloneState({plan:t.plan}):cloneState(S)}
 function tplSave(name,plan){if(!S.templates)S.templates=[];S.templates.push({id:uid(),name:name,ts:Date.now(),plan:JSON.parse(JSON.stringify(plan))});persist()}
@@ -1343,7 +1350,11 @@ function tplCard(){
     var del=t.b?null:h("button",{class:"btn sm dng",type:"button",text:"Löschen",onclick:function(){
       if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Wirklich? Nochmal tippen";return}
       S.templates=S.templates.filter(function(x){return x.id!==t.id});persist();render()}});
-    card.appendChild(h("div",{class:"trow"},[h("div",{class:"tnm"},[h("b",{text:t.name}),h("small",{text:tplInfo(t)+(t.b?" · Starter":"")})]),del]))});
+    var eb=h("button",{class:"btn sm pri",type:"button",text:"Bearbeiten",onclick:function(){tplEdit(t)}});
+    var rs=(t.b&&t.mod)?h("button",{class:"btn sm",type:"button",text:"Zurücksetzen",onclick:function(){
+      if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Wirklich? Nochmal tippen";return}
+      delete S.tplOv[t.id];persist();render()}}):null;
+    card.appendChild(h("div",{class:"trow"},[h("div",{class:"tnm"},[h("b",{text:t.name}),h("small",{text:tplInfo(t)+(t.b?(t.mod?" · Starter, von dir geändert":" · Starter"):"")})]),h("div",{class:"tbt"},[eb,rs,del])]))});
   var inp=h("input",{type:"text",placeholder:"Name für eine neue Vorlage","aria-label":"Name der Vorlage"});card.appendChild(inp);
   var m=h("div",{class:"msg2",role:"status"});
   card.appendChild(h("div",{class:"row"},[h("button",{class:"btn",type:"button",text:"Meinen Plan als Vorlage speichern",onclick:function(){
@@ -1660,7 +1671,7 @@ __render=function(){
   else if(view==="k"&&!CLIENT){a.setAttribute("data-view","k");}
   var tk=document.getElementById("tabK");if(tk)tk.setAttribute("aria-selected",String(view==="k"));
   var cb=document.getElementById("cbar");
-  if(cli){var c=(own.clients||[]).filter(function(x){return x.id===cli})[0];cb.classList.add("on");document.getElementById("cbarT").textContent="Plan von "+(c?c.name:"Kunde");}
+  if(cli){var c=(own.clients||[]).filter(function(x){return x.id===cli})[0];cb.classList.add("on");document.getElementById("cbarT").textContent=window.__tplEd?"Vorlage: "+window.__tplEd.name+" (gilt für neue Kunden)":"Plan von "+(c?c.name:"Kunde");}
   else cb.classList.remove("on");
   document.getElementById("editBtn").style.display=cli?"none":"";
   var om=document.getElementById("cmsg");if(om)om.remove();
@@ -1688,9 +1699,9 @@ __render=function(){
   if(view==="k"&&!CLIENT&&!cli)renderKund();
 };
 document.getElementById("cbarB").onclick=function(){
-  if(!cli)return;S=own;own=null;cli=null;edit=false;view="k";persist();render();window.scrollTo(0,0)};
+  if(!cli)return;tplEnd();S=own;own=null;cli=null;edit=false;view="k";persist();render();window.scrollTo(0,0)};
 var tk=document.getElementById("tabK");
-if(tk)tk.onclick=function(){if(cli){S=own;own=null;cli=null}kv=null;view="k";edit=false;render();window.scrollTo(0,0)};
+if(tk)tk.onclick=function(){if(cli){tplEnd();S=own;own=null;cli=null}kv=null;view="k";edit=false;render();window.scrollTo(0,0)};
 function tryImport(ta,msg){
   try{mergePlan(dec(ta.value,"AKHPLAN1:"));ta.value="";msg.textContent="Plan eingelesen.";view="t";render()}
   catch(e){msg.textContent="Das ist kein gültiger Plan-Code. Kopiere den ganzen Code noch einmal."}
@@ -2077,4 +2088,5 @@ body.rptopen{overflow:hidden}
 @page{margin:16mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff!important;overflow:visible!important;padding:0!important}body>*:not(#rpt){display:none!important}.rpt{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}.rbar{display:none!important}.rpage{margin:0!important;max-width:none!important;padding:0!important;border-radius:0!important}}
 .bform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.5rem 0}.bform input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;min-width:0}.bl{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--line);font-size:.88rem}.bl small{color:var(--muted)}.bblk{margin-top:.6rem}
-.pkbox{display:grid;gap:.5rem;margin:.2rem 0 .6rem}.pkbox .row{margin-top:0}.pkst{font-size:.85rem;color:var(--muted)}.pkst.warn{color:#d9a23a;font-weight:600}.warnt{color:#d9a23a!important}.pkbox input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;width:100%;min-width:0}.ksum .kt:last-child:nth-child(odd){grid-column:1/-1}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+.pkbox{display:grid;gap:.5rem;margin:.2rem 0 .6rem}.pkbox .row{margin-top:0}.pkst{font-size:.85rem;color:var(--muted)}.pkst.warn{color:#d9a23a;font-weight:600}.warnt{color:#d9a23a!important}.pkbox input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;width:100%;min-width:0}.ksum .kt:last-child:nth-child(odd){grid-column:1/-1}
+.tbt{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
