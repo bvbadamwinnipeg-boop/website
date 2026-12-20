@@ -656,7 +656,9 @@ function defaults(){
   var p={v:2,week:1,weeks:1,day:null,plan:["Upper A","Lower A","Upper B","Lower B","Upper C","Lower C"].map(function(n){return {id:uid(),name:n,ex:[]}}),logs:{},notes:{},fin:{},wu:{}};
   seed(p.plan);p.day=p.plan[0].id;return p;
 }
-function groupOf(name){for(var g in LIB)if(LIB[g].indexOf(name)>-1)return g;return ""}
+var GKW=[["Unterarme",/handgelenk|wrist|reverse curl|unterarm/],["Hamstrings",/beinbeug|leg curl|nordic|kreuzheben|deadlift|good morning|hamstring/],["Rotatoren",/rotation|y-raise|y raise/],["Trizeps",/trizeps|tricep|skull|french press|pushdown|enges bankdr|close grip|dips am barren/],["Gesäß",/hip thrust|glute|gesäß|abduktor|abduction|kickback|hüftstrecker/],["Waden",/wade|calf|calves/],["Quadrizeps",/kniebeuge|squat|beinpresse|leg press|beinstreck|leg extension|ausfall|lunge|step-?up|hackenschmidt/],["Bauch",/crunch|plank|bauch|sit-?up|beinheben|russian|dead bug|ab wheel|pallof|seitstütz|core/],["Trapez",/shrug|schulterheben|face pull|trapez|aufrechtes rudern/],["Schulter",/schulterdr|overhead press|shoulder press|seitheben|lateral raise|frontheben|front raise|military|arnold|reverse fly|reverse flys|schulter/],["Bizeps",/curl|bizeps|bicep|hammer/],["Lat",/klimmzug|latzug|pulldown|pull-?down|rudern|row\b|pull-?up|chin-?up|hyperext|lat\b/],["Brust",/bankdr|brust|chest|fliegende|butterfly|fly\b|liegestütz|push-?up|pec|dips|bench/]];
+function groupGuess(name){var n=(name||"").toLowerCase();if(!n)return "";for(var i=0;i<GKW.length;i++)if(GKW[i][1].test(n))return GKW[i][0];return ""}
+function groupOf(name){for(var g in LIB)if(LIB[g].indexOf(name)>-1)return g;return groupGuess(name)}
 function norm(o){
   if(!o||typeof o!=="object"||!Array.isArray(o.plan))return defaults();
   o.logs=o.logs||{};o.notes=o.notes||{};o.fin=o.fin||{};o.wu=o.wu||{};o.week=o.week||1;o.weeks=Math.max(o.weeks||1,o.week);
@@ -815,8 +817,9 @@ function openLibrary(d){
   var added=0,grp="Alle",q="";
   openSheet("Übung hinzufügen",function(b){
     var custom=h("input",{type:"text",maxlength:"60",placeholder:"Eigene Übung, z. B. Cable Fly schräg","aria-label":"Eigene Übung"});
-    var addC=ic("plus","Hinzufügen","pri",function(){var n=custom.value.trim();if(!n)return;addEx({name:n,group:groupOf(n)});custom.value="";flash()});
-    b.appendChild(h("div",{class:"f"},["Eigene Übung",custom]));
+    var cg=h("select",{"aria-label":"Muskelgruppe der eigenen Übung"},[h("option",{value:"",text:"Muskelgruppe automatisch erkennen"})].concat(GROUPS.map(function(g){return h("option",{value:g,text:g})})));
+    var addC=ic("plus","Hinzufügen","pri",function(){var n=custom.value.trim();if(!n)return;addEx({name:n,group:cg.value||groupOf(n)});custom.value="";flash()});
+    b.appendChild(h("div",{class:"f"},["Eigene Übung",custom]));b.appendChild(h("div",{class:"f"},["Muskelgruppe",cg]));
     b.appendChild(h("div",{class:"addrow"},[addC]));
     var search=h("input",{type:"search",placeholder:"Bibliothek durchsuchen","aria-label":"Bibliothek durchsuchen",style:"margin-top:.9rem"});
     b.appendChild(h("div",{class:"f"},[search]));
@@ -848,12 +851,13 @@ function openLibrary(d){
   });
 }
 function openMove(d,i){
-  openSheet("In anderen Tag verschieben",function(b){
+  openSheet("In anderen Tag kopieren oder verschieben",function(b){
+    b.appendChild(h("p",{class:"msg",text:"Kopieren lässt die Übung hier stehen und legt eine Kopie am Ende des anderen Tages an."}));
     S.plan.forEach(function(t){
       if(t.id===d.id)return;
-      b.appendChild(h("button",{class:"li lia",type:"button",style:"margin-bottom:.4rem;padding:.5rem .8rem;border:1px solid var(--line);background:var(--surface);border-radius:12px",onclick:function(){
-        closeSheet();withUndo("Verschoben nach "+t.name,function(){var x=d.ex.splice(i,1)[0];t.ex.push(x)});
-      }},[h("span",{text:t.name}),h("span",{class:"plus",text:"→"})]));
+      b.appendChild(h("div",{class:"mvrow"},[h("b",{text:t.name}),h("div",{class:"tbt"},[
+        h("button",{type:"button",class:"btn sm pri",text:"Kopieren",onclick:function(){closeSheet();withUndo("Kopiert nach "+t.name,function(){var c=JSON.parse(JSON.stringify(d.ex[i]));c.id=uid();t.ex.push(c)})}}),
+        h("button",{type:"button",class:"btn sm",text:"Verschieben",onclick:function(){closeSheet();withUndo("Verschoben nach "+t.name,function(){var x=d.ex.splice(i,1)[0];t.ex.push(x)})}})])]));
     });
     if(S.plan.length<2)b.appendChild(h("p",{class:"msg",text:"Es gibt keinen anderen Tag."}));
   });
@@ -996,7 +1000,7 @@ function editEx(d,x,i){
   var ed=h("div",{class:"ed"});
   var gsel=h("select",{"aria-label":"Muskelgruppe"},[h("option",{value:"",text:"–"})].concat(GROUPS.map(function(g){return h("option",{value:g,text:g})})));gsel.value=x.group||"";gsel.onchange=function(){x.group=gsel.value;persist();render()};
   ed.appendChild(h("div",{class:"fgrid"},[
-    field("Übung",x.name,function(v){x.name=v;persist()},{ph:"Name der Übung",max:70}),
+    field("Übung",x.name,function(v){var pv=x.name;x.name=v;if(!x.group||x.group===groupOf(pv)){var ng=groupOf(v);if(ng){x.group=ng;gsel.value=ng}}persist()},{ph:"Name der Übung",max:70}),
     field("Sätze",x.sets,function(v){x.sets=v;persist()},{mode:"numeric",max:2,ph:"3"}),
     field("Wiederholungen",x.reps,function(v){x.reps=v;persist()},{max:12,ph:"8–10"}),
     field("Pause",x.pause,function(v){x.pause=v;persist()},{max:20,ph:"2 Min."}),
@@ -2089,4 +2093,5 @@ body.rptopen{overflow:hidden}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff!important;overflow:visible!important;padding:0!important}body>*:not(#rpt){display:none!important}.rpt{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}.rbar{display:none!important}.rpage{margin:0!important;max-width:none!important;padding:0!important;border-radius:0!important}}
 .bform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.5rem 0}.bform input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;min-width:0}.bl{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--line);font-size:.88rem}.bl small{color:var(--muted)}.bblk{margin-top:.6rem}
 .pkbox{display:grid;gap:.5rem;margin:.2rem 0 .6rem}.pkbox .row{margin-top:0}.pkst{font-size:.85rem;color:var(--muted)}.pkst.warn{color:#d9a23a;font-weight:600}.warnt{color:#d9a23a!important}.pkbox input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:.55rem .7rem;min-height:2.75rem;font:inherit;width:100%;min-width:0}.ksum .kt:last-child:nth-child(odd){grid-column:1/-1}
-.tbt{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+.tbt{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.mvrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;padding:.55rem .8rem;border:1px solid var(--line);background:var(--surface);border-radius:12px}.mvrow b{min-width:0}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
