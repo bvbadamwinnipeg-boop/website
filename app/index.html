@@ -1896,8 +1896,8 @@ async function loadAll(){
   touch();startPoll();
 }
 function mergePlanQuiet(row){var pk=row.plan;
-  if(S.selfEdit&&S.imported&&pk.se){S.msg=String(pk.m||"").slice(0,600);S.planAt=row.updated_at;S=norm(S);return}
-  S.selfEdit=!!pk.se;
+  if(S.selfEdit&&S.imported&&pk.se!==0){S.msg=String(pk.m||"").slice(0,600);S.planAt=row.updated_at;S=norm(S);return}
+  S.selfEdit=pk.se===1||!!(S.selfEdit&&pk.se!==0);
   var np=pk.plan.map(function(d){d.id=d.id||uid();d.ex=(d.ex||[]).map(function(x){x.id=x.id||uid();return x});return d});
   S.plan=np;S.coach=pk.c||S.coach||"";S.msg=String(pk.m||"").slice(0,600);S.imported=true;S.planAt=row.updated_at;
   if(!S.plan.some(function(d){return d.id===S.day}))S.day=S.plan[0].id;
@@ -1958,7 +1958,7 @@ async function pushNow(){
       render();showToast("Von einem anderen Gerät aktualisiert");syncBusy=false;return}
     if(!CLIENT){
       var cl=(root.clients||[]).filter(function(c){return c.rid});
-      for(var i=0;i<cl.length;i++){var c=cl[i],pack=planPack(c.st,"Adam",c.name,c.msg);if(c.se)pack.se=1;var hs=JSON.stringify(pack);
+      for(var i=0;i<cl.length;i++){var c=cl[i],pack=planPack(c.st,"Adam",c.name,c.msg);if(c.se)pack.se=1;else if(c.se===false)pack.se=0;var hs=JSON.stringify(pack);
         if(hs!==c.ph){var now=new Date().toISOString();var pr=await sb.from("plans").upsert({client_id:c.rid,plan:pack,msg:c.msg||"",updated_at:now});if(pr.error)throw pr.error;c.ph=hs}}
     }
     var ts=new Date().toISOString();
