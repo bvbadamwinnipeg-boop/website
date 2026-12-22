@@ -42,7 +42,7 @@ html.view-preise .rc-float{visibility:hidden;opacity:0}
 @media (max-width:440px){#planvorschau .ph-calls{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="phone-co">
-.ph-phone{transition:transform .8s cubic-bezier(.3,.8,.3,1)}
+.ph-phone{transition:transform .5s cubic-bezier(.3,.8,.3,1)}
 .ph-stage.ph-anim.co .ph-phone{transform:scale(.86)}
 .ph-stage.ph-anim .ph-calls{display:grid}
 .ph-stage.ph-anim .ph-call{grid-area:1/1;align-self:center;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .7s cubic-bezier(.3,1.3,.4,1),box-shadow .4s ease,border-color .4s ease}
@@ -2293,25 +2293,22 @@ var h=document.querySelector('.xm-offer .xo-h > span:last-child');if(h)h.textCon
     }
     function cycle() {
       reset();
-      at(300, function () { callOn(0); });
-      at(3300, function () { callOn(-1); });
-      at(3700, function () { callOn(1); });
-      at(6700, function () { callOn(-1); });
-      at(7300, function () { moveTap(exs[0]); tap.classList.add('on'); });
-      at(8000, function () { tap.classList.add('press'); exs[0].classList.add('sel'); });
-      at(8250, function () { tap.classList.remove('press'); sheet.classList.add('on'); });
-      at(8700, function () { callOn(2); });
-      at(11700, function () { callOn(-1); });
-      at(12000, function () { sheet.classList.remove('on'); tap.classList.remove('on'); });
-      at(12700, function () { check(0); });
-      at(13400, function () { check(1); });
-      at(14100, function () { check(2); showToast(1800); callOn(3); });
-      at(14900, function () { check(3); });
-      at(15700, function () { check(4); });
-      at(17200, function () { callOn(-1); });
-      at(17800, function () { done.classList.add('on'); });
-      at(21400, function () { done.classList.remove('on'); });
-      at(22200, function () { if (running) { cycle(); } });
+      at(200, function () { callOn(0); });
+      at(600, function () { moveTap(exs[0]); tap.classList.add('on'); });
+      at(1000, function () { tap.classList.add('press'); exs[0].classList.add('sel'); });
+      at(1200, function () { tap.classList.remove('press'); sheet.classList.add('on'); });
+      at(1700, function () { callOn(-1); });
+      at(1900, function () { callOn(2); });
+      at(4200, function () { callOn(-1); sheet.classList.remove('on'); tap.classList.remove('on'); });
+      at(4500, function () { check(0); callOn(3); });
+      at(5000, function () { check(1); });
+      at(5500, function () { check(2); showToast(1300); });
+      at(6000, function () { check(3); callOn(-1); });
+      at(6250, function () { callOn(1); });
+      at(6500, function () { check(4); });
+      at(8000, function () { callOn(-1); done.classList.add('on'); });
+      at(10800, function () { done.classList.remove('on'); });
+      at(11400, function () { if (running) { cycle(); } });
     }
     whenVisible(ph, function () { if (!running) { running = true; cycle(); } }, function () { running = false; reset(); }, '0px');
   }
