@@ -2304,21 +2304,23 @@ var h=document.querySelector('.xm-offer .xo-h > span:last-child');if(h)h.textCon
     function cycle() {
       reset();
       at(200, function () { callOn(0); });
-      at(600, function () { moveTap(exs[0]); tap.classList.add('on'); });
-      at(1000, function () { tap.classList.add('press'); exs[0].classList.add('sel'); });
-      at(1200, function () { tap.classList.remove('press'); sheet.classList.add('on'); });
-      at(1700, function () { callOn(-1); });
-      at(1900, function () { callOn(2); });
-      at(4200, function () { callOn(-1); sheet.classList.remove('on'); tap.classList.remove('on'); });
-      at(4500, function () { check(0); callOn(3); });
-      at(5000, function () { check(1); });
-      at(5500, function () { check(2); showToast(1300); });
-      at(6000, function () { check(3); callOn(-1); });
-      at(6250, function () { callOn(1); });
-      at(6500, function () { check(4); });
-      at(8000, function () { callOn(-1); done.classList.add('on'); });
-      at(10800, function () { done.classList.remove('on'); });
-      at(11400, function () { if (running) { cycle(); } });
+      at(500, function () { moveTap(exs[0]); tap.classList.add('on'); });
+      at(900, function () { tap.classList.add('press'); exs[0].classList.add('sel'); });
+      at(1100, function () { tap.classList.remove('press'); sheet.classList.add('on'); });
+      at(3300, function () { callOn(-1); });
+      at(3400, function () { sheet.classList.remove('on'); tap.classList.remove('on'); });
+      at(3700, function () { callOn(2); });
+      at(3900, function () { check(0); });
+      at(4600, function () { check(1); });
+      at(5300, function () { check(2); showToast(1300); });
+      at(6800, function () { callOn(-1); });
+      at(7100, function () { callOn(3); });
+      at(7300, function () { check(3); });
+      at(8000, function () { check(4); });
+      at(10300, function () { callOn(-1); });
+      at(10600, function () { callOn(1); done.classList.add('on'); });
+      at(13800, function () { callOn(-1); done.classList.remove('on'); });
+      at(14500, function () { if (running) { cycle(); } });
     }
     whenVisible(ph, function () { if (!running) { running = true; cycle(); } }, function () { running = false; reset(); }, '0px');
   }
