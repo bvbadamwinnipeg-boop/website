@@ -2150,13 +2150,13 @@ var h=document.querySelector('.xm-offer .xo-h > span:last-child');if(h)h.textCon
     });
     if (id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
-  document.querySelectorAll('footer a[href="#impressum"], footer a[href="#datenschutz"]').forEach(function (a) {
-    a.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      var id = a.getAttribute('href').slice(1);
-      var n = document.getElementById(id);
-      showLegal(n && !n.hidden ? null : id);
-    });
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('footer a[href="#impressum"], footer a[href="#datenschutz"]');
+    if (!a) { return; }
+    ev.preventDefault();
+    var id = a.getAttribute('href').slice(1);
+    var n = document.getElementById(id);
+    showLegal(n && !n.hidden ? null : id);
   });
   document.querySelectorAll('[data-close-legal]').forEach(function (b) {
     b.addEventListener('click', function () { showLegal(null); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); });
