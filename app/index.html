@@ -927,7 +927,7 @@ function viewEx(d,x){
   var ll=lastWeekSets(x);
   var lwl=lastWeekLog(x);
   if(lwl&&(lwl.next||lwl.form))sets.appendChild(h("p",{class:"last nx",text:"Plan aus letzter Woche: "+[lwl.next?{up:"Gewicht erhöhen",same:"Gewicht gleich lassen",down:"Gewicht senken"}[lwl.next]:"",lwl.form?"Form war "+{good:"gut",mid:"mittel",bad:"schlecht"}[lwl.form]:""].filter(Boolean).join(" · ")}));
-  if(ll)sets.appendChild(h("p",{class:"last",text:"Letzte Woche: "+ll.filter(function(s){return s.w||s.r||s.i}).map(function(s){return (s.w||"–")+" kg × "+(s.r||"–")+(s.i?" (RIR "+s.i+")":"")}).join(", ")}));
+  if(ll)sets.appendChild(h("p",{class:"last",text:"Letzte Woche: "+ll.filter(function(s){return s.w||s.r||s.i}).map(function(s){return (s.w||"–")+(x.uni?" / "+(s.w2||"–"):"")+" kg × "+(s.r||"–")+(x.uni?" / "+(s.r2||"–"):"")+(s.i?" (RIR "+s.i+")":"")}).join(", ")}));
   (function(){
     var l0=lgEnsure(x);
     if(!l0.ws){l0.ws=[];if(l0.wu&&(l0.wu.d||l0.wu.w))l0.ws.push({w:l0.wu.w||"",r:"",d:!!l0.wu.d})}
@@ -964,11 +964,20 @@ function viewEx(d,x){
         if(!s.w&&si>0&&l.s[si-1].w)s.w=l.s[si-1].w;
         if(!s.r&&si>0&&l.s[si-1].r)s.r=l.s[si-1].r;
         if(!s.i&&si>0&&l.s[si-1].i)s.i=l.s[si-1].i;
+        if(x.uni){if(!s.w2&&si>0&&l.s[si-1].w2)s.w2=l.s[si-1].w2;if(!s.r2&&si>0&&l.s[si-1].r2)s.r2=l.s[si-1].r2}
         prNew=checkPR(x,s);persist();render();showFx(d,x,s,prNew,wasFull);
         var sec=parsePause(x.pause);if(sec&&dayProgress(d,S.week)&&doneCount(x,S.week)<n)startTimer(sec,"Pause · "+x.name);
       }else{persist();render()}
     };
-    row.appendChild(h("span",{class:"no",text:String(si+1)}));row.appendChild(wi);row.appendChild(ri);row.appendChild(rr);row.appendChild(sc);sets.appendChild(row);
+    if(x.uni){wi.placeholder="kg links";ri.placeholder="Wdh. links";row.className+=" u1";wi.setAttribute("aria-label","Satz "+(si+1)+" Gewicht links");ri.setAttribute("aria-label","Satz "+(si+1)+" Wiederholungen links")}
+    row.appendChild(h("span",{class:"no",text:String(si+1)+(x.uni?" L":"")}));row.appendChild(wi);row.appendChild(ri);row.appendChild(rr);row.appendChild(sc);sets.appendChild(row);
+    if(x.uni){
+      var row2=h("div",{class:"srow u2"+(s.d?" d":"")});
+      var wi2=h("input",{type:"text",inputmode:"decimal",maxlength:"7","aria-label":"Satz "+(si+1)+" Gewicht rechts",placeholder:"kg rechts"});wi2.value=s.w2||"";
+      var ri2=h("input",{type:"text",inputmode:"numeric",maxlength:"4","aria-label":"Satz "+(si+1)+" Wiederholungen rechts",placeholder:"Wdh. rechts"});ri2.value=s.r2||"";
+      wi2.oninput=function(){s.w2=wi2.value;delete s.pf;persist()};ri2.oninput=function(){s.r2=ri2.value;delete s.pf;persist()};
+      row2.appendChild(h("span",{class:"no",text:"R"}));row2.appendChild(wi2);row2.appendChild(ri2);row2.appendChild(h("span"));row2.appendChild(h("span"));sets.appendChild(row2);
+    }
   })(si);
   function seg(title,key,opts){
     var l0=lgEnsure(x),wrap=h("div",{class:"seg","role":"group","aria-label":title}),box=h("div",{class:"segw"},[h("div",{class:"segt",text:title}),wrap]);
@@ -1016,6 +1025,7 @@ function editEx(d,x,i){
     field("Ziel-Gewicht (kg)",x.kg,function(v){x.kg=v;persist()},{mode:"decimal",max:7,ph:"optional"})
   ]));
   ed.appendChild(h("label",{class:"f"},["Muskelgruppe",gsel]));
+  var uniL=h("label",{class:"chk2",for:"uni-"+x.id},[(function(){var u=h("input",{type:"checkbox",id:"uni-"+x.id});u.checked=!!x.uni;u.onchange=function(){x.uni=u.checked?1:0;persist();render()};return u})(),h("span",{text:" Einseitige Übung (links und rechts getrennt eintragen)"})]);ed.appendChild(uniL);
   ed.appendChild(field("Notiz oder Tipp",x.note,function(v){x.note=v;persist()},{area:true,max:400,ph:"Optional"}));
   ed.appendChild(field("Durchführung (So geht’s)",x.how,function(v){x.how=v;persist()},{area:true,max:900,ph:"Schritt für Schritt, worauf achten"}));
   ed.appendChild(field("Video-Link (https://…)",x.vid,function(v){x.vid=v.trim();persist()},{max:300,ph:"z. B. YouTube (nicht gelistet) oder Instagram"}));
@@ -1120,7 +1130,7 @@ function wkStats(w){
         if(s.d)o.done++;
         if(!perf(s))continue;
         var g=x.group||"Sonstiges";o.groups[g]=(o.groups[g]||0)+1;
-        var kg=num(s.w),r=repsOf(s.r);o.vol+=kg*r;
+        var kg=num(s.w),r=repsOf(s.r);o.vol+=kg*r;if(x.uni)o.vol+=num(s.w2)*repsOf(s.r2);
         var b=o.best[x.id];if(kg>0&&(!b||kg>b.kg||(kg===b.kg&&r>b.r)))o.best[x.id]={kg:kg,r:r};
       }
     });
@@ -1244,7 +1254,7 @@ document.getElementById("tabP").onclick=function(){view="p";edit=false;render();
 function enc(o){return "AKHPLAN1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function dec(s,pre){s=String(s||"").replace(/\s+/g,"");if(s.indexOf(pre)!==0)throw 0;return JSON.parse(decodeURIComponent(escape(atob(s.slice(pre.length)))))}
 function planPack(st,coach,client,msg){
-  return {c:coach||"",n:client||"",m:msg||"",plan:st.plan.map(function(d){return {id:d.id,name:d.name,focus:d.focus,ex:d.ex.map(function(x){return {id:x.id,name:x.name,group:x.group,sets:x.sets,reps:x.reps,pause:x.pause,note:x.note,how:x.how,vid:x.vid}})}})};
+  return {c:coach||"",n:client||"",m:msg||"",plan:st.plan.map(function(d){return {id:d.id,name:d.name,focus:d.focus,ex:d.ex.map(function(x){return {id:x.id,name:x.name,group:x.group,sets:x.sets,reps:x.reps,pause:x.pause,note:x.note,how:x.how,vid:x.vid,uni:x.uni?1:0}})}})};
 }
 function cloneState(from){
   var p=JSON.parse(JSON.stringify(from.plan));
@@ -2102,4 +2112,5 @@ body.rptopen{overflow:hidden}
 .tbt{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
 .mvrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;padding:.55rem .8rem;border:1px solid var(--line);background:var(--surface);border-radius:12px}.mvrow b{min-width:0}
 .chk2{display:flex;align-items:center;gap:.5rem;margin:.4rem 0;min-height:2.75rem}.chk2 input{width:1.3rem;height:1.3rem;flex:none;margin:0}
-body.wcl.wse #editBtn{display:inline-flex !important}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+body.wcl.wse #editBtn{display:inline-flex !important}
+.srow.u1{margin-bottom:.2rem}.srow.u1 .no,.srow.u2 .no{font-size:.78rem;font-weight:700}.srow.u2{margin-bottom:.55rem}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
